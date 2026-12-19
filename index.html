@@ -1562,11 +1562,11 @@ const XDB={
 	  if(group)throw new Error('This group is not connected yet');
 	  const ps=await this.rest('profiles?select=id&or=(username.eq.'+encodeURIComponent(String(name).toLowerCase())+',display_name.eq.'+encodeURIComponent(name)+')&limit=1');
 	  const target=ps[0]&&ps[0].id;if(!target)throw new Error('That recipient is not available');
-	  const created=await this.rest('conversations','POST',{conversation_type:'direct',created_by:uid},'return=representation');
-	  const c=created&&created[0];if(!c)throw new Error('Could not create conversation');
-	  await this.rest('conversation_members','POST',[{conversation_id:c.id,user_id:uid,member_role:'owner'},{conversation_id:c.id,user_id:target,member_role:'member'}],'return=minimal');
-	  if(current)current.dbid=c.id;else IB.unshift({n:name,m:'',t:'now',u:0,k:'f',dbid:c.id});
-	  return c.id;
+	  const created=await this.rest('rpc/create_direct_conversation','POST',{p_target_user_id:target},'return=representation');
+	  const conversationId=created&&((created[0]&&created[0].create_direct_conversation)||created.create_direct_conversation||created);
+	  if(!conversationId)throw new Error('Could not create conversation');
+	  if(current)current.dbid=conversationId;else IB.unshift({n:name,m:'',t:'now',u:0,k:'f',dbid:conversationId});
+	  return conversationId;
 	 },
 	 async sendMessage(name,body,kind='text',group=false){
 	  const uid=AUTH.uid();if(!uid)throw new Error('Sign in to send messages');
