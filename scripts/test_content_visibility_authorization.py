@@ -75,7 +75,11 @@ def request(role: str, method: str, path: str, body=None, token=None):
     req.add_header("Prefer", "return=representation")
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
-            raw = response.read().decode()
+            raw_bytes = response.read()
+            try:
+                raw = raw_bytes.decode()
+            except UnicodeDecodeError:
+                return response.status, raw_bytes
             try: payload = json.loads(raw) if raw else None
             except json.JSONDecodeError: payload = raw
             return response.status, payload
@@ -203,52 +207,50 @@ def main():
         ("anonymous private post", POSTS["private"], False),
     ):
         status, payload = request("anonymous", "GET", f"/rest/v1/posts?id=eq.{post_id}&select={post_select}", token="")
-        check(f"{label} access", (allowed(status) and bool(payload)) == expected,
-              f"HTTP {status}, rows={payload!r}")
+        check_read_access(f"{label} access", status, payload, expected)
 
     for role, expected in (("owner", True), ("unauthorized", False)):
         for label, post_id in (("draft post", DRAFT_POST_ID), ("hidden post", HIDDEN_POST_ID)):
             status, payload = request(role, "GET", f"/rest/v1/posts?id=eq.{post_id}&select={post_select}")
-            check(f"{role} {label} access", (allowed(status) and bool(payload)) == expected,
-                  f"HTTP {status}, rows={payload!r}")
+            check_read_access(f"{role} {label} access", status, payload, expected)
 
     for label, role, token, post_id in (
         ("blocked user cannot read blocker post", "blocked", BLOCKED_TOKEN, BLOCKER_POST_ID),
         ("blocker cannot read blocked owner's post", "blocker", BLOCKER_TOKEN, BLOCKED_OWNER_POST_ID),
     ):
         status, payload = request(role, "GET", f"/rest/v1/posts?id=eq.{post_id}&select={post_select}", token=token)
-        check(label, denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+        check_read_access(label, status, payload, False)
 
     for role in ("viewer", "unauthorized", "follower", "friend", "nonfriend"):
-        status, _ = request(role, "GET", f"/rest/v1/posts?id=eq.{POSTS['public']}&select={post_select}")
-        check(f"{role} can read public post", allowed(status), f"HTTP {status}")
-    status, _ = request("owner", "GET", f"/rest/v1/posts?id=eq.{POSTS['private']}&select={post_select}")
-    check("owner can read private post", allowed(status), f"HTTP {status}")
+        status, payload = request(role, "GET", f"/rest/v1/posts?id=eq.{POSTS['public']}&select={post_select}")
+        check_read_access(f"{role} can read public post", status, payload, True)
+    status, payload = request("owner", "GET", f"/rest/v1/posts?id=eq.{POSTS['private']}&select={post_select}")
+    check_read_access("owner can read private post", status, payload, True)
     for role in ("viewer", "unauthorized", "follower", "friend", "nonfriend"):
         status, payload = request(role, "GET", f"/rest/v1/posts?id=eq.{POSTS['private']}&select={post_select}")
-        check(f"{role} cannot read private post", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+        check_read_access(f"{role} cannot read private post", status, payload, False)
 
-    status, _ = request("follower", "GET", f"/rest/v1/posts?id=eq.{POSTS['followers']}&select={post_select}")
-    check("follower can read followers-only post", allowed(status), f"HTTP {status}")
+    status, payload = request("follower", "GET", f"/rest/v1/posts?id=eq.{POSTS['followers']}&select={post_select}")
+    check_read_access("follower can read followers-only post", status, payload, True)
     status, payload = request("nonfriend", "GET", f"/rest/v1/posts?id=eq.{POSTS['followers']}&select={post_select}")
-    check("non-follower cannot read followers-only post", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
-    status, _ = request("friend", "GET", f"/rest/v1/posts?id=eq.{POSTS['friends']}&select={post_select}")
-    check("friend can read friends-only post", allowed(status), f"HTTP {status}")
+    check_read_access("non-follower cannot read followers-only post", status, payload, False)
+    status, payload = request("friend", "GET", f"/rest/v1/posts?id=eq.{POSTS['friends']}&select={post_select}")
+    check_read_access("friend can read friends-only post", status, payload, True)
     status, payload = request("nonfriend", "GET", f"/rest/v1/posts?id=eq.{POSTS['friends']}&select={post_select}")
-    check("non-friend cannot read friends-only post", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+    check_read_access("non-friend cannot read friends-only post", status, payload, False)
 
     for role in ("unauthorized", "nonfriend"):
         status, payload = request(role, "GET", f"/rest/v1/feed_posts?id=eq.{POSTS['private']}&select=id,body,audience,media")
-        check(f"{role} cannot retrieve private post through feed view", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+        check_read_access(f"{role} cannot retrieve private post through feed view", status, payload, False)
 
     comments_path = f"/rest/v1/comments?id=eq.{PRIVATE_COMMENT_ID}&select=id,post_id,author_id,parent_comment_id,body,status"
     reply_path = f"/rest/v1/comments?id=eq.{PRIVATE_REPLY_ID}&select=id,post_id,author_id,parent_comment_id,body,status"
     for role in ("unauthorized", "nonfriend"):
         for label, path in (("private comment", comments_path), ("private reply", reply_path)):
             status, payload = request(role, "GET", path)
-            check(f"{role} cannot retrieve {label}", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
-    status, _ = request("owner", "GET", comments_path)
-    check("owner can retrieve private comment", allowed(status), f"HTTP {status}")
+            check_read_access(f"{role} cannot retrieve {label}", status, payload, False)
+    status, payload = request("owner", "GET", comments_path)
+    check_read_access("owner can retrieve private comment", status, payload, True)
 
     for label, role, post_id in (
         ("private post likes", "unauthorized", POSTS["private"]),
@@ -256,9 +258,9 @@ def main():
     ):
         table = "post_likes" if "likes" in label else "post_reposts"
         status, payload = request(role, "GET", f"/rest/v1/{table}?post_id=eq.{post_id}&select=post_id,user_id")
-        check(f"{role} cannot read {label} metadata", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+        check_read_access(f"{role} cannot read {label} metadata", status, payload, False)
     status, payload = request("unauthorized", "GET", f"/rest/v1/comment_likes?comment_id=eq.{PRIVATE_COMMENT_ID}&select=comment_id,user_id")
-    check("unauthorized cannot read private comment-like metadata", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+    check_read_access("unauthorized cannot read private comment-like metadata", status, payload, False)
 
     story_path = "/rest/v1/stories?select=id,owner_id,media_id,audience,status,expires_at&id=eq."
     for label, role, story_id, expected in (
@@ -295,11 +297,7 @@ def main():
 
     def check_storage(label, role, path, expected, token=None):
         status, payload = request(role, "GET", path, token=token)
-        if status == 0 or status >= 500:
-            check(label, False, f"{mutation_detail(status, payload)}; endpoint behavior unverified")
-        else:
-            check(label, (allowed(status) if expected else denied(status)),
-                  f"HTTP {status}, payload={payload!r}")
+        check_read_access(label, status, payload, expected)
 
     check_storage("owner can retrieve private post media", "owner",
                   f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}", True)
