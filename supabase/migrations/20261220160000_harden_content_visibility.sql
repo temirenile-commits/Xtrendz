@@ -118,6 +118,7 @@ alter table public.post_reposts enable row level security;
 alter table public.saved_posts enable row level security;
 alter table public.post_reports enable row level security;
 alter table public.user_media enable row level security;
+alter table public.stories enable row level security;
 alter table storage.objects enable row level security;
 
 -- Views must execute with the caller's RLS policies rather than the view owner.
@@ -325,6 +326,8 @@ revoke insert, update, delete, truncate, references, trigger on table
   public.post_media, public.post_reposts, public.saved_posts, public.post_reports,
   public.user_media, public.follows, public.friend_requests, public.blocks
 from anon;
+
+revoke insert, update, delete, truncate, references, trigger on table public.stories from anon;
 
 revoke truncate, references, trigger on table
   public.posts, public.comments, public.post_likes, public.comment_likes,

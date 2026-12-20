@@ -97,11 +97,14 @@ def check(name, ok, detail=""):
 
 def snapshot(role, path):
     status, payload = request(role, "GET", path)
-    return status, json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return status, payload
 
 
 def unchanged(name, before, after):
-    check(name, before == after, f"before={before}, after={after}")
+    before_status, before_payload = before
+    after_status, after_payload = after
+    check(name, before_status == after_status == 200 and before_payload == after_payload,
+          f"before={before}, after={after}")
 
 
 def allowed(status):
@@ -110,6 +113,39 @@ def allowed(status):
 
 def denied(status):
     return status in {401, 403, 404, 406, 409, 422}
+
+
+def mutation_denied(status, payload):
+    """Accept an RLS denial or an empty successful filtered response, never transport errors."""
+    if status == 0 or status >= 500:
+        return False
+    return denied(status) or (status in {200, 204} and payload in (None, [], ""))
+
+
+def mutation_detail(status, payload):
+    if status == 0:
+        return "network failure"
+    if status >= 500:
+        return f"server error HTTP {status}"
+    return f"HTTP {status}, payload={payload!r}"
+
+
+def verify_unauthorized_mutation(label, path, method, body=None):
+    before = snapshot("owner", path)
+    before_status, before_payload = before
+    if before_status != 200 or not before_payload:
+        check(f"{label} precondition record readable", False, f"before={before}")
+        return
+
+    status, payload = request("unauthorized", method, path, body)
+    check(f"unauthorized user cannot {method.lower()} {label}",
+          mutation_denied(status, payload), mutation_detail(status, payload))
+
+    after = snapshot("owner", path)
+    after_status, after_payload = after
+    check(f"{label} target remains present after unauthorized {method.lower()}",
+          after_status == 200 and bool(after_payload), f"after={after}")
+    unchanged(f"unauthorized {label} {method.lower()} leaves state unchanged", before, after)
 
 
 def main():
@@ -232,43 +268,42 @@ def main():
     check("unauthorized user cannot impersonate comment author", denied(status), f"HTTP {status}")
     unchanged("impersonated comment leaves state unchanged", before_comments, snapshot("owner", comments_path))
 
-    for label, path, body in (
-        ("comment", comments_path, {"body": "unauthorized edit"}),
-        ("reply", reply_path, {"body": "unauthorized edit"}),
-    ):
-        before = snapshot("owner", path)
-        status, _ = request("unauthorized", "PATCH", path, body)
-        check(f"unauthorized user cannot edit {label}", denied(status), f"HTTP {status}")
-        unchanged(f"unauthorized {label} edit leaves state unchanged", before, snapshot("owner", path))
-        status, _ = request("unauthorized", "DELETE", path)
-        check(f"unauthorized user cannot delete {label}", denied(status), f"HTTP {status}")
-        unchanged(f"unauthorized {label} delete leaves state unchanged", before, snapshot("owner", path))
+    for label, path in (("comment", comments_path), ("reply", reply_path)):
+        verify_unauthorized_mutation(label, path, "PATCH", {"body": "unauthorized edit"})
+        verify_unauthorized_mutation(label, path, "DELETE")
 
     for label, path, body in (
         ("post visibility", f"/rest/v1/posts?id=eq.{POSTS['private']}", {"audience": "public"}),
         ("post ownership", f"/rest/v1/posts?id=eq.{POSTS['private']}", {"author_id": IDS["unauthorized"]}),
     ):
-        before = snapshot("owner", path)
-        status, _ = request("unauthorized", "PATCH", path, body)
-        check(f"unauthorized user cannot modify {label}", denied(status), f"HTTP {status}")
-        unchanged(f"unauthorized {label} mutation leaves state unchanged", before, snapshot("owner", path))
+        verify_unauthorized_mutation(label, path, "PATCH", body)
 
-    status, _ = request("owner", "GET", f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}")
-    check("authorized owner can retrieve private post media", allowed(status), f"HTTP {status}")
-    status, _ = request("unauthorized", "GET", f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}")
-    check("unauthorized user cannot retrieve private post media", denied(status), f"HTTP {status}")
-    status, _ = request("unauthorized", "GET", f"/storage/v1/object/authenticated/post-media/{PUBLIC_MEDIA_PATH}")
-    check("unauthorized user can retrieve public post media", allowed(status), f"HTTP {status}")
+    def check_storage(label, role, path, expected, token=None):
+        status, payload = request(role, "GET", path, token=token)
+        if status == 0 or status >= 500:
+            check(label, False, f"{mutation_detail(status, payload)}; endpoint behavior unverified")
+        else:
+            check(label, (allowed(status) if expected else denied(status)),
+                  f"HTTP {status}, payload={payload!r}")
+
+    check_storage("owner can retrieve private post media", "owner",
+                  f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}", True)
+    check_storage("unauthorized user cannot retrieve private post media", "unauthorized",
+                  f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}", False)
+    check_storage("anonymous user can retrieve public post media", "anonymous",
+                  f"/storage/v1/object/authenticated/post-media/{PUBLIC_MEDIA_PATH}", True, token="")
     for label, role, key, expected in (
         ("anonymous public story media", "anonymous", "public", True),
         ("follower story media", "follower", "follower", True),
         ("friend story media", "friend", "friend", True),
+        ("owner private story media", "owner", "private", True),
         ("unauthorized private story media", "unauthorized", "private", False),
         ("expired story media", "viewer", "expired", False),
     ):
         token = "" if role == "anonymous" else None
-        status, _ = request(role, "GET", f"/storage/v1/object/authenticated/story-media/{STORY_MEDIA_PATHS[key]}", token=token)
-        check(f"{label} access", allowed(status) == expected, f"HTTP {status}")
+        check_storage(f"{label} access", role,
+                      f"/storage/v1/object/authenticated/story-media/{STORY_MEDIA_PATHS[key]}",
+                      expected, token=token)
 
     print(f"\nRESULT total={passed + failed} passed={passed} failed={failed} skipped=0")
     return 0 if failed == 0 else 1
