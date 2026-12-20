@@ -8,6 +8,6 @@ The follow-up migration `20261220124819_move_membership_helper_private` was also
 
 The live database checks confirmed that RLS remains enabled for `conversations` and `conversation_members`, active-member RLS policies are present, direct membership table DML privileges are revoked from `anon` and `authenticated`, and existing conversation records were preserved.
 
-The repository test harness has been strengthened to require three distinct disposable staging identities and to validate returned records rather than treating HTTP 200 alone as denial. The isolated staging branch was not created because its estimated recurring cost was declined; therefore the authenticated multi-identity regression suite remains unexecuted and the overall verification classification is **PARTIAL** until it is run against disposable staging data.
+The repository test harness now validates UUID format, distinct owner/member/nonmember identities, token-to-user binding through Auth, creator and active-membership fixture state, authorized reads, private-helper exposure, creator/type immutability, and owner-visible before/after state for every unauthorized mutation. The isolated staging branch was not created because its estimated recurring cost was declined; therefore the authenticated multi-identity regression suite remains unexecuted and the overall verification classification is **PARTIAL** until it is run against disposable staging data. No test counts or pass claims are made.
 
 No production conversations, memberships, or messages were used for destructive regression tests.
