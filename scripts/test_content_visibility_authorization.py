@@ -12,7 +12,17 @@ Required environment variables identify disposable staging fixtures:
   XTREND_CONTENT_PUBLIC_POST_ID, XTREND_CONTENT_PRIVATE_POST_ID
   XTREND_CONTENT_FOLLOWERS_POST_ID, XTREND_CONTENT_FRIENDS_POST_ID
   XTREND_CONTENT_PRIVATE_COMMENT_ID, XTREND_CONTENT_PRIVATE_REPLY_ID
-  XTREND_CONTENT_PRIVATE_MEDIA_PATH
+  XTREND_CONTENT_PRIVATE_MEDIA_PATH, XTREND_CONTENT_PUBLIC_MEDIA_PATH
+  XTREND_CONTENT_DRAFT_POST_ID, XTREND_CONTENT_HIDDEN_POST_ID
+  XTREND_CONTENT_BLOCKER_TOKEN, XTREND_CONTENT_BLOCKER_ID
+  XTREND_CONTENT_BLOCKED_TOKEN, XTREND_CONTENT_BLOCKED_ID
+  XTREND_CONTENT_BLOCKER_POST_ID, XTREND_CONTENT_BLOCKED_OWNER_POST_ID
+  XTREND_CONTENT_PUBLIC_STORY_ID, XTREND_CONTENT_FOLLOWER_STORY_ID
+  XTREND_CONTENT_FRIEND_STORY_ID, XTREND_CONTENT_PRIVATE_STORY_ID
+  XTREND_CONTENT_EXPIRED_STORY_ID
+  XTREND_CONTENT_PUBLIC_STORY_MEDIA_PATH, XTREND_CONTENT_FOLLOWER_STORY_MEDIA_PATH
+  XTREND_CONTENT_FRIEND_STORY_MEDIA_PATH, XTREND_CONTENT_PRIVATE_STORY_MEDIA_PATH
+  XTREND_CONTENT_EXPIRED_STORY_MEDIA_PATH
 
 All fixtures must be disposable staging data. This suite never writes production.
 """
@@ -35,6 +45,19 @@ POSTS = {k: os.environ.get(f"XTREND_CONTENT_{k.upper()}_POST_ID", "") for k in (
 PRIVATE_COMMENT_ID = os.environ.get("XTREND_CONTENT_PRIVATE_COMMENT_ID", "")
 PRIVATE_REPLY_ID = os.environ.get("XTREND_CONTENT_PRIVATE_REPLY_ID", "")
 PRIVATE_MEDIA_PATH = os.environ.get("XTREND_CONTENT_PRIVATE_MEDIA_PATH", "")
+PUBLIC_MEDIA_PATH = os.environ.get("XTREND_CONTENT_PUBLIC_MEDIA_PATH", "")
+DRAFT_POST_ID = os.environ.get("XTREND_CONTENT_DRAFT_POST_ID", "")
+HIDDEN_POST_ID = os.environ.get("XTREND_CONTENT_HIDDEN_POST_ID", "")
+BLOCKER_ID = os.environ.get("XTREND_CONTENT_BLOCKER_ID", "")
+BLOCKER_TOKEN = os.environ.get("XTREND_CONTENT_BLOCKER_TOKEN", "")
+BLOCKED_ID = os.environ.get("XTREND_CONTENT_BLOCKED_ID", "")
+BLOCKED_TOKEN = os.environ.get("XTREND_CONTENT_BLOCKED_TOKEN", "")
+BLOCKER_POST_ID = os.environ.get("XTREND_CONTENT_BLOCKER_POST_ID", "")
+BLOCKED_OWNER_POST_ID = os.environ.get("XTREND_CONTENT_BLOCKED_OWNER_POST_ID", "")
+STORIES = {k: os.environ.get(f"XTREND_CONTENT_{k.upper()}_STORY_ID", "") for k in (
+    "public", "follower", "friend", "private", "expired")}
+STORY_MEDIA_PATHS = {k: os.environ.get(f"XTREND_CONTENT_{k.upper()}_STORY_MEDIA_PATH", "") for k in (
+    "public", "follower", "friend", "private", "expired")}
 passed = failed = 0
 
 
@@ -91,17 +114,23 @@ def denied(status):
 
 def main():
     required = [URL, KEY, PRIVATE_COMMENT_ID, PRIVATE_REPLY_ID, PRIVATE_MEDIA_PATH,
+                PUBLIC_MEDIA_PATH, DRAFT_POST_ID, HIDDEN_POST_ID, BLOCKER_ID,
+                BLOCKER_TOKEN, BLOCKED_ID, BLOCKED_TOKEN, BLOCKER_POST_ID,
+                BLOCKED_OWNER_POST_ID, *STORY_MEDIA_PATHS.values(), *STORIES.values(),
                 *IDS.values(), *TOKENS.values(), *POSTS.values()]
     if not all(required):
         print("Missing required disposable staging content variables; suite not executed.", file=sys.stderr)
         return 2
     try:
-        for value in [*IDS.values(), *POSTS.values(), PRIVATE_COMMENT_ID, PRIVATE_REPLY_ID]:
+        for value in [*IDS.values(), *POSTS.values(), *STORIES.values(),
+                      PRIVATE_COMMENT_ID, PRIVATE_REPLY_ID, DRAFT_POST_ID,
+                      HIDDEN_POST_ID, BLOCKER_ID, BLOCKED_ID, BLOCKER_POST_ID,
+                      BLOCKED_OWNER_POST_ID]:
             uuid.UUID(value)
     except ValueError:
         print("Content fixture identity and post/comment values must be UUIDs; suite not executed.", file=sys.stderr)
         return 2
-    if len(set(IDS.values())) != len(IDS):
+    if len(set([*IDS.values(), BLOCKER_ID, BLOCKED_ID])) != len(IDS) + 2 or BLOCKER_ID == BLOCKED_ID:
         print("Content test identities must be distinct; suite not executed.", file=sys.stderr)
         return 2
 
@@ -110,11 +139,37 @@ def main():
         actual = payload.get("id") if isinstance(payload, dict) else None
         check(f"{role} token identity matches fixture", status == 200 and actual == expected_id,
               f"HTTP {status}, id={actual!r}")
+    for role, expected_id, token in (("blocker", BLOCKER_ID, BLOCKER_TOKEN), ("blocked", BLOCKED_ID, BLOCKED_TOKEN)):
+        status, payload = request(role, "GET", "/auth/v1/user", token=token)
+        actual = payload.get("id") if isinstance(payload, dict) else None
+        check(f"{role} token identity matches fixture", status == 200 and actual == expected_id,
+              f"HTTP {status}, id={actual!r}")
     if failed:
         print("Identity validation failed; content tests not executed.", file=sys.stderr)
         return 1
 
     post_select = "id,author_id,body,audience,status,created_at"
+    for label, post_id, expected in (
+        ("anonymous public post", POSTS["public"], True),
+        ("anonymous private post", POSTS["private"], False),
+    ):
+        status, payload = request("anonymous", "GET", f"/rest/v1/posts?id=eq.{post_id}&select={post_select}", token="")
+        check(f"{label} access", (allowed(status) and bool(payload)) == expected,
+              f"HTTP {status}, rows={payload!r}")
+
+    for role, expected in (("owner", True), ("unauthorized", False)):
+        for label, post_id in (("draft post", DRAFT_POST_ID), ("hidden post", HIDDEN_POST_ID)):
+            status, payload = request(role, "GET", f"/rest/v1/posts?id=eq.{post_id}&select={post_select}")
+            check(f"{role} {label} access", (allowed(status) and bool(payload)) == expected,
+                  f"HTTP {status}, rows={payload!r}")
+
+    for label, role, token, post_id in (
+        ("blocked user cannot read blocker post", "blocked", BLOCKED_TOKEN, BLOCKER_POST_ID),
+        ("blocker cannot read blocked owner's post", "blocker", BLOCKER_TOKEN, BLOCKED_OWNER_POST_ID),
+    ):
+        status, payload = request(role, "GET", f"/rest/v1/posts?id=eq.{post_id}&select={post_select}", token=token)
+        check(label, denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+
     for role in ("viewer", "unauthorized", "follower", "friend", "nonfriend"):
         status, _ = request(role, "GET", f"/rest/v1/posts?id=eq.{POSTS['public']}&select={post_select}")
         check(f"{role} can read public post", allowed(status), f"HTTP {status}")
@@ -146,6 +201,31 @@ def main():
     status, _ = request("owner", "GET", comments_path)
     check("owner can retrieve private comment", allowed(status), f"HTTP {status}")
 
+    for label, role, post_id in (
+        ("private post likes", "unauthorized", POSTS["private"]),
+        ("private post reposts", "unauthorized", POSTS["private"]),
+    ):
+        table = "post_likes" if "likes" in label else "post_reposts"
+        status, payload = request(role, "GET", f"/rest/v1/{table}?post_id=eq.{post_id}&select=post_id,user_id")
+        check(f"{role} cannot read {label} metadata", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+    status, payload = request("unauthorized", "GET", f"/rest/v1/comment_likes?comment_id=eq.{PRIVATE_COMMENT_ID}&select=comment_id,user_id")
+    check("unauthorized cannot read private comment-like metadata", denied(status) or payload == [], f"HTTP {status}, rows={payload!r}")
+
+    story_path = "/rest/v1/stories?select=id,owner_id,media_id,audience,status,expires_at&id=eq."
+    for label, role, story_id, expected in (
+        ("public story", "anonymous", STORIES["public"], True),
+        ("follower-only story for follower", "follower", STORIES["follower"], True),
+        ("follower-only story for non-follower", "nonfriend", STORIES["follower"], False),
+        ("friends-only story for friend", "friend", STORIES["friend"], True),
+        ("friends-only story for non-friend", "nonfriend", STORIES["friend"], False),
+        ("private story for unauthorized user", "unauthorized", STORIES["private"], False),
+        ("expired story", "viewer", STORIES["expired"], False),
+    ):
+        token = "" if role == "anonymous" else None
+        status, payload = request(role, "GET", story_path + story_id, token=token)
+        check(f"{label} access", (allowed(status) and bool(payload)) == expected,
+              f"HTTP {status}, rows={payload!r}")
+
     before_comments = snapshot("owner", comments_path)
     status, _ = request("unauthorized", "POST", "/rest/v1/comments", {
         "post_id": POSTS["private"], "author_id": IDS["owner"], "body": "impersonated", "status": "published"})
@@ -173,8 +253,22 @@ def main():
         check(f"unauthorized user cannot modify {label}", denied(status), f"HTTP {status}")
         unchanged(f"unauthorized {label} mutation leaves state unchanged", before, snapshot("owner", path))
 
+    status, _ = request("owner", "GET", f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}")
+    check("authorized owner can retrieve private post media", allowed(status), f"HTTP {status}")
     status, _ = request("unauthorized", "GET", f"/storage/v1/object/authenticated/post-media/{PRIVATE_MEDIA_PATH}")
     check("unauthorized user cannot retrieve private post media", denied(status), f"HTTP {status}")
+    status, _ = request("unauthorized", "GET", f"/storage/v1/object/authenticated/post-media/{PUBLIC_MEDIA_PATH}")
+    check("unauthorized user can retrieve public post media", allowed(status), f"HTTP {status}")
+    for label, role, key, expected in (
+        ("anonymous public story media", "anonymous", "public", True),
+        ("follower story media", "follower", "follower", True),
+        ("friend story media", "friend", "friend", True),
+        ("unauthorized private story media", "unauthorized", "private", False),
+        ("expired story media", "viewer", "expired", False),
+    ):
+        token = "" if role == "anonymous" else None
+        status, _ = request(role, "GET", f"/storage/v1/object/authenticated/story-media/{STORY_MEDIA_PATHS[key]}", token=token)
+        check(f"{label} access", allowed(status) == expected, f"HTTP {status}")
 
     print(f"\nRESULT total={passed + failed} passed={passed} failed={failed} skipped=0")
     return 0 if failed == 0 else 1

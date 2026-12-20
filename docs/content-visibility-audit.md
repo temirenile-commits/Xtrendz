@@ -10,18 +10,20 @@ The implemented audience enum is `public`, `followers`, `friends`, and `private`
 
 ## Initial findings
 
-- `posts_visible_read` authorized publication and relationship visibility but did not include a private audience branch for non-owners; this was consistent with private posts being owner-only, but the rule was duplicated in other access paths.
+- `posts_visible_read` and related access paths duplicated audience logic; author access to drafts and hidden posts also required an explicit lifecycle rule.
 - `comments_visible_read` allowed comments when the parent post was merely published, without requiring the caller to satisfy the post's audience, allowing direct comment and reply retrieval outside the post's visibility.
 - `post_media_visible_read` checked only that a post existed, exposing post-media metadata through direct REST queries regardless of post audience.
 - `post_likes_read`, `comment_likes_read`, and `post_reposts_read` were unrestricted reads, exposing interaction metadata for restricted content.
 - `feed_posts` was a view owned by `postgres` without `security_invoker`, creating a potential RLS bypass through the frontend's feed endpoint. Its media aggregation could expose restricted post metadata.
 - The `post_media_audience_read` storage policy did not use one centralized post-visibility predicate and had no explicit private-audience branch.
 - Anonymous roles retained broad direct table DML grants even though RLS policies were intended to prevent unauthorized writes.
+- The first prepared helper signature accepted a caller-supplied user ID, and its private schema permissions were incomplete for policy execution.
+- Story media was not linked to the live `stories.media_id`, audience, and expiry rules; a generic non-post media exception could expose story metadata.
 - The frontend directly queried the `feed_posts`, `comments`, `post_likes`, `post_media`, `user_media`, `saved_posts`, and `post_reposts` paths; security therefore cannot rely on frontend filtering.
 
 ## Prepared correction
 
-`supabase/migrations/20261220160000_harden_content_visibility.sql` adds restricted, stable `private.can_view_post` and `private.can_view_comment` predicates with a safe search path and fully qualified references. The predicates enforce publication status, public/follower/friend/private audience rules, and blocks in either direction.
+`supabase/migrations/20261220160000_harden_content_visibility.sql` adds restricted, stable `private.can_view_post`, `private.can_view_comment`, and `private.can_view_story` predicates with safe search paths and fully qualified references. The helpers derive identity from `auth.uid()` rather than accepting a caller-supplied user ID. They enforce publication status, author draft/hidden access, public/follower/friend/private audience rules, story expiry, and blocks in either direction.
 
 The migration then:
 
@@ -30,11 +32,13 @@ The migration then:
 - Binds comment creation to both `auth.uid()` and post visibility.
 - Preserves ownership and moderator/admin mutation controls.
 - Revokes anonymous mutation privileges while retaining RLS-governed public reads.
+- Grants only the private-schema usage and helper execution needed by the RLS policies; helper calls cannot impersonate another user.
+- Links story media through `stories.media_id`, enforcing story audience and expiration for both metadata and storage objects.
 - Does not add unsupported close-friends or custom-audience behavior.
 
 ## Regression harness
 
-`scripts/test_content_visibility_authorization.py` is staging-only and requires disposable fixtures for owner, authorized viewer, unauthorized viewer, follower, friend, non-friend, public/private/followers/friends posts, private comment/reply IDs, and private media path. It covers direct REST and feed-view access, relationship visibility, nested comments/replies, impersonated comment creation, unauthorized comment/reply/post mutations with before/after state checks, and private media retrieval.
+`scripts/test_content_visibility_authorization.py` is staging-only and requires disposable fixtures for anonymous access, owner, authorized viewer, unauthorized viewer, follower, friend, non-friend, blocker, blocked user, public/private/followers/friends/draft/hidden posts, public/follower/friend/private/expired stories, private comment/reply IDs, and public/private post/story media paths. It covers direct REST and feed-view access, relationship and block visibility, lifecycle visibility, nested comments/replies, interaction metadata, impersonated comment creation, unauthorized comment/reply/post mutations with before/after state checks, and post/story media retrieval.
 
 The harness has not executed because the Supabase organization cannot create another free project. No pass, fail, or skip totals are claimed.
 
