@@ -93,12 +93,42 @@ begin
   if v_session.session_type <> 'live' and not exists (
     select 1 from public.rtc_session_members m
     where m.session_id = p_session_id and m.user_id = v_actor
+      and m.left_at is null
   ) then raise exception 'RTC session access denied'; end if;
 
   insert into public.rtc_session_members (session_id, user_id, role, joined_at, left_at)
   values (p_session_id, v_actor, 'audience', now(), null)
   on conflict (session_id, user_id) do update
     set left_at = null, joined_at = now()
+  returning * into v_member;
+  return next v_member;
+end;
+$$;
+
+create or replace function public.authorize_rtc_member(
+  p_session_id uuid,
+  p_user_id uuid
+)
+returns setof public.rtc_session_members
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_actor uuid := (select auth.uid());
+  v_member public.rtc_session_members;
+begin
+  if v_actor is null then raise exception 'authentication required' using errcode = '28000'; end if;
+  if not exists (
+    select 1 from public.rtc_sessions s
+    where s.id = p_session_id and s.owner_id = v_actor and s.status = 'active'
+  ) then raise exception 'only the active session owner may authorize members'; end if;
+  if p_user_id = v_actor then raise exception 'owner membership is implicit'; end if;
+
+  insert into public.rtc_session_members (session_id, user_id, role, joined_at, left_at)
+  values (p_session_id, p_user_id, 'audience', now(), null)
+  on conflict (session_id, user_id) do update
+    set role = 'audience', joined_at = now(), left_at = null
   returning * into v_member;
   return next v_member;
 end;
@@ -162,11 +192,13 @@ $$;
 
 revoke all on function public.create_rtc_session(text, uuid) from public, anon;
 revoke all on function public.join_rtc_session(uuid) from public, anon;
+revoke all on function public.authorize_rtc_member(uuid, uuid) from public, anon;
 revoke all on function public.leave_rtc_session(uuid) from public, anon;
 revoke all on function public.grant_rtc_publisher(uuid, uuid) from public, anon;
 revoke all on function public.end_rtc_session(uuid) from public, anon;
 grant execute on function public.create_rtc_session(text, uuid) to authenticated;
 grant execute on function public.join_rtc_session(uuid) to authenticated;
+grant execute on function public.authorize_rtc_member(uuid, uuid) to authenticated;
 grant execute on function public.leave_rtc_session(uuid) to authenticated;
 grant execute on function public.grant_rtc_publisher(uuid, uuid) to authenticated;
 grant execute on function public.end_rtc_session(uuid) to authenticated;

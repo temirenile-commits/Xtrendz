@@ -12,10 +12,10 @@ The deployed token function verified the Supabase bearer token and required an a
 
 ## Prepared corrections
 
-- `supabase/migrations/20261220150000_harden_rtc_authorization.sql` revokes direct RTC table privileges from `anon` and `authenticated`, preserves authenticated RLS-governed reads, replaces direct mutation policies with caller-bound RPC workflows, restricts publisher grants to the active session owner, prevents reactivation of ended sessions, and derives channels server-side.
+- `supabase/migrations/20261220150000_harden_rtc_authorization.sql` revokes direct RTC table privileges from `anon` and `authenticated`, preserves authenticated RLS-governed reads, replaces direct mutation policies with caller-bound RPC workflows, restricts publisher grants to the active session owner, prevents private-session rejoining after `left_at` unless the owner explicitly reauthorizes the member, prevents reactivation of ended sessions, and derives channels server-side.
 - `supabase/functions/agora-token/index.ts` derives the RTC UID from the verified Supabase user, derives publisher eligibility from trusted owner or active membership state, requires an active session, rejects removed members, ignores client channel and UID values, and limits token lifetime to 15 minutes.
 - `index.html` changes RTC creation, joining, leaving, ending, and token requests to use the prepared RPC and server-derived token flow instead of direct table writes and client-controlled channel/UID values.
-- `scripts/test_rtc_authorization.py` covers role escalation, public/private joining, session-field tampering, token authorization, ended sessions, and before/after state checks.
+- `scripts/test_rtc_authorization.py` covers role escalation, public/private joining, private-session leave/rejoin authorization, owner publisher promotion, session-field tampering, token authorization, ended sessions, and before/after state checks.
 
 ## Deployment status
 
