@@ -5,6 +5,43 @@
 revoke all on table public.rtc_sessions, public.rtc_session_members from anon, authenticated;
 grant select on table public.rtc_sessions, public.rtc_session_members to authenticated;
 
+create or replace function private.rtc_can_view_session(p_session_id uuid, p_user_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from public.rtc_sessions s
+    where s.id = p_session_id
+      and (
+        s.owner_id = p_user_id
+        or (s.session_type = 'live' and s.status = 'active')
+        or exists (
+          select 1 from public.rtc_session_members m
+          where m.session_id = s.id and m.user_id = p_user_id and m.left_at is null
+        )
+      )
+  )
+$$;
+
+create or replace function private.rtc_is_session_owner(p_session_id uuid, p_user_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from public.rtc_sessions s
+    where s.id = p_session_id and s.owner_id = p_user_id
+  )
+$$;
+
+revoke all on function private.rtc_can_view_session(uuid, uuid) from public, anon;
+revoke all on function private.rtc_is_session_owner(uuid, uuid) from public, anon;
+grant execute on function private.rtc_can_view_session(uuid, uuid) to authenticated;
+grant execute on function private.rtc_is_session_owner(uuid, uuid) to authenticated;
+
 drop policy if exists "rtc owners create sessions" on public.rtc_sessions;
 drop policy if exists "rtc owners update sessions" on public.rtc_sessions;
 drop policy if exists "rtc sessions readable by members or live audiences" on public.rtc_sessions;
@@ -15,24 +52,14 @@ drop policy if exists "users leave sessions" on public.rtc_session_members;
 create policy rtc_sessions_read_authorized
 on public.rtc_sessions for select to authenticated
 using (
-  (owner_id = (select auth.uid()))
-  or exists (
-    select 1 from public.rtc_session_members m
-    where m.session_id = id
-      and m.user_id = (select auth.uid())
-      and m.left_at is null
-  )
-  or (session_type = 'live' and status = 'active')
+  (select private.rtc_can_view_session(id, (select auth.uid())))
 );
 
 create policy rtc_members_read_authorized
 on public.rtc_session_members for select to authenticated
 using (
   user_id = (select auth.uid())
-  or exists (
-    select 1 from public.rtc_sessions s
-    where s.id = session_id and s.owner_id = (select auth.uid())
-  )
+  or (select private.rtc_is_session_owner(session_id, (select auth.uid())))
 );
 
 create or replace function public.create_rtc_session(

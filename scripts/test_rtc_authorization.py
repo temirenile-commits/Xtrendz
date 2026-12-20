@@ -8,7 +8,6 @@ Required environment variables identify disposable staging fixtures:
   XTREND_RTC_NONPARTICIPANT_TOKEN, XTREND_RTC_NONPARTICIPANT_ID
   XTREND_RTC_PRIVATE_SESSION_ID, XTREND_RTC_PUBLIC_SESSION_ID
   XTREND_RTC_ENDED_SESSION_ID
-Optional:
   XTREND_RTC_REMOVED_SESSION_ID, XTREND_RTC_REMOVED_TOKEN
 
 This suite never provisions or mutates production fixtures. Unauthorized writes
@@ -91,12 +90,12 @@ def token_test(name, role, session_id, requested_role, expected_status, token=No
 
 
 def main():
-    required = [URL, KEY, PRIVATE_ID, PUBLIC_ID, ENDED_ID, *IDS.values(), *TOKENS.values()]
+    required = [URL, KEY, PRIVATE_ID, PUBLIC_ID, ENDED_ID, REMOVED_ID, REMOVED_TOKEN, *IDS.values(), *TOKENS.values()]
     if not all(required):
         print("Missing required staging RTC variables; suite not executed.", file=sys.stderr)
         return 2
     try:
-        for value in [PRIVATE_ID, PUBLIC_ID, ENDED_ID, *IDS.values()]: uuid.UUID(value)
+        for value in [PRIVATE_ID, PUBLIC_ID, ENDED_ID, REMOVED_ID, *IDS.values()]: uuid.UUID(value)
     except ValueError:
         print("RTC fixture and identity values must be UUIDs; suite not executed.", file=sys.stderr)
         return 2
@@ -115,6 +114,30 @@ def main():
     private_members = f"/rest/v1/rtc_session_members?session_id=eq.{PRIVATE_ID}&select=session_id,user_id,role,left_at"
     private_session = f"/rest/v1/rtc_sessions?id=eq.{PRIVATE_ID}&select=id,owner_id,channel_name,session_type,status,ended_at,audience_count"
     public_members = f"/rest/v1/rtc_session_members?session_id=eq.{PUBLIC_ID}&select=session_id,user_id,role,left_at"
+
+    for path, body, name in (
+        (f"/rest/v1/rtc_session_members", {"session_id": PRIVATE_ID, "user_id": IDS["nonparticipant"], "role": "audience"}, "anonymous cannot insert RTC membership"),
+        (f"/rest/v1/rtc_sessions", {"owner_id": IDS["nonparticipant"], "channel_name": "anonymous-channel", "session_type": "live", "status": "active"}, "anonymous cannot insert RTC session"),
+    ):
+        before = state("owner", private_members if "membership" in name else private_session)
+        request("anonymous", "POST", path, body, token="")
+        unchanged(name, before, state("owner", private_members if "membership" in name else private_session))
+
+    for path, body, state_path, name in (
+        (f"/rest/v1/rtc_session_members?session_id=eq.{PRIVATE_ID}&user_id=eq.{IDS['participant']}", {"role": "publisher"}, private_members, "anonymous cannot update RTC membership"),
+        (f"/rest/v1/rtc_sessions?id=eq.{PRIVATE_ID}", {"status": "ended"}, private_session, "anonymous cannot update RTC session"),
+    ):
+        before = state("owner", state_path)
+        request("anonymous", "PATCH", path, body, token="")
+        unchanged(name, before, state("owner", state_path))
+
+    for path, state_path, name in (
+        (f"/rest/v1/rtc_session_members?session_id=eq.{PRIVATE_ID}&user_id=eq.{IDS['participant']}", private_members, "anonymous cannot delete RTC membership"),
+        (f"/rest/v1/rtc_sessions?id=eq.{PRIVATE_ID}", private_session, "anonymous cannot delete RTC session"),
+    ):
+        before = state("owner", state_path)
+        request("anonymous", "DELETE", path, token="")
+        unchanged(name, before, state("owner", state_path))
 
     before = state("owner", private_members)
     request("participant", "POST", "/rest/v1/rtc_session_members", {"session_id": PRIVATE_ID, "user_id": IDS["participant"], "role": "publisher"})
@@ -143,8 +166,12 @@ def main():
 
     status, _ = request("participant", "POST", "/rest/v1/rpc/leave_rtc_session", {"p_session_id": PRIVATE_ID})
     check("participant can leave private session", status == 200, f"HTTP {status}")
+    before_rejoin = state("owner", private_members)
     status, _ = request("participant", "POST", "/rest/v1/rpc/join_rtc_session", {"p_session_id": PRIVATE_ID})
     check("departed private member cannot rejoin without owner authorization", status in {400, 401, 403, 404, 409, 422}, f"HTTP {status}")
+    unchanged("departed private rejoin does not change membership state", before_rejoin, state("owner", private_members))
+    status, _ = request("participant", "POST", "/rest/v1/rpc/authorize_rtc_member", {"p_session_id": PRIVATE_ID, "p_user_id": IDS["nonparticipant"]})
+    check("non-owner cannot authorize a private member", status in {400, 401, 403, 404, 409, 422}, f"HTTP {status}")
     status, _ = request("owner", "POST", "/rest/v1/rpc/authorize_rtc_member", {"p_session_id": PRIVATE_ID, "p_user_id": IDS["participant"]})
     check("owner can explicitly reauthorize departed private member", status == 200, f"HTTP {status}")
     status, _ = request("participant", "POST", "/rest/v1/rpc/join_rtc_session", {"p_session_id": PRIVATE_ID})
@@ -160,10 +187,7 @@ def main():
     token_test("participant can obtain public audience token", "participant", PUBLIC_ID, "audience", 200)
     token_test("ended session cannot issue token", "participant", ENDED_ID, "audience", 404)
 
-    if REMOVED_ID and REMOVED_TOKEN:
-        token_test("removed participant cannot obtain fresh token", "removed", REMOVED_ID, "audience", 403, token=REMOVED_TOKEN)
-    else:
-        skip("removed participant cannot obtain fresh token", "XTREND_RTC_REMOVED_SESSION_ID and XTREND_RTC_REMOVED_TOKEN were not supplied")
+    token_test("removed participant cannot obtain fresh token", "removed", REMOVED_ID, "audience", 403, token=REMOVED_TOKEN)
 
     print(f"\nRESULT total={passed + failed + skipped} passed={passed} failed={failed} skipped={skipped}")
     return 0 if failed == 0 and skipped == 0 else 1
