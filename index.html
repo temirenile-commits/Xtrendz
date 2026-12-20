@@ -1063,28 +1063,24 @@ const AGORA_APP_ID='463f6c5ed83d48b286f1f684ab25afb5';
 let AGORA_SESSION=null;
 let RTC_INV=null;
 function agoraUid(uuid){let n=0;for(const c of String(uuid||''))n=(n*31+c.charCodeAt(0))%2147483647;return n||1}
+async function agoraToken(sessionId,role){const r=await fetch(SB.url+'/functions/v1/agora-token',{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'Content-Type':'application/json'},body:JSON.stringify({sessionId,role})});let data={};try{data=await r.json()}catch(e){}if(!r.ok)throw new Error(data.error==='agora_server_not_configured'?'Agora server credentials are not configured yet':data.error||'Agora token request failed');return data}
 async function agoraPrepare(sessionType){
  if(!XDB.live())throw new Error('Sign in before starting an Agora session');
- const owner=AUTH.uid(),uid=agoraUid(owner),channel='xtrendz-'+sessionType+'-'+uid+'-'+Date.now().toString(36);
- const rows=await XDB.rest('rtc_sessions','POST',{owner_id:owner,channel_name:channel,session_type:sessionType,status:'active'},'return=representation');
+ const rows=await XDB.rest('rpc/create_rtc_session','POST',{p_session_type:sessionType,p_target_user_id:null});
  const session=rows&&rows[0];if(!session)throw new Error('Could not create the RTC session');
- const r=await fetch(SB.url+'/functions/v1/agora-token',{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'Content-Type':'application/json'},body:JSON.stringify({channel,uid,role:'publisher',ttlSeconds:3600})});
- let data={};try{data=await r.json()}catch(e){}if(!r.ok)throw new Error(data.error==='agora_server_not_configured'?'Agora server credentials are not configured yet':data.error||'Agora token request failed');
- AGORA_SESSION=Object.assign({},session,data,{uid});return AGORA_SESSION;
+ const data=await agoraToken(session.id,'publisher');
+ AGORA_SESSION=Object.assign({},session,data);return AGORA_SESSION;
 }
 async function agoraPrepareCall(sessionType,targetName){
  if(!XDB.live())throw new Error('Sign in before starting a call');
- const owner=AUTH.uid(),uid=agoraUid(owner),name=String(targetName||'').trim();
+ const name=String(targetName||'').trim();
  const ps=await XDB.rest('profiles?select=id,display_name,username&or=(username.eq.'+encodeURIComponent(name.toLowerCase())+',display_name.eq.'+encodeURIComponent(name)+')&limit=1');
  const target=ps&&ps[0];if(!target)throw new Error('That contact is not available for calls');
- const channel='xtrendz-'+sessionType+'-'+uid+'-'+Date.now().toString(36);
- const rows=await XDB.rest('rtc_sessions','POST',{owner_id:owner,channel_name:channel,session_type:sessionType,status:'active'},'return=representation'),session=rows&&rows[0];
+ const rows=await XDB.rest('rpc/create_rtc_session','POST',{p_session_type:sessionType,p_target_user_id:target.id}),session=rows&&rows[0];
  if(!session)throw new Error('Could not create the call session');
- await XDB.rest('rtc_session_members','POST',[{session_id:session.id,user_id:owner,role:'publisher'},{session_id:session.id,user_id:target.id,role:'audience'}],'return=minimal');
- await XDB.rest('notifications','POST',{recipient_id:target.id,actor_id:owner,notification_type:'call',entity_type:'rtc_session',entity_id:session.id,payload:{channel,session_type:sessionType,caller_name:AUTH.uid(),caller_display_name:'Incoming Xtrend call'}},'return=minimal');
- const r=await fetch(SB.url+'/functions/v1/agora-token',{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'Content-Type':'application/json'},body:JSON.stringify({channel,uid,role:'publisher',ttlSeconds:3600})});
- let data={};try{data=await r.json()}catch(e){}if(!r.ok)throw new Error(data.error||'Agora call token request failed');
- AGORA_SESSION=Object.assign({},session,data,{uid,targetId:target.id,targetName:name});return AGORA_SESSION;
+ const data=await agoraToken(session.id,'publisher');
+ await XDB.rest('notifications','POST',{recipient_id:target.id,actor_id:AUTH.uid(),notification_type:'call',entity_type:'rtc_session',entity_id:session.id,payload:{channel:data.channel,session_type:sessionType,caller_name:AUTH.uid(),caller_display_name:'Incoming Xtrend call'}},'return=minimal');
+ AGORA_SESSION=Object.assign({},session,data,{targetId:target.id,targetName:name});return AGORA_SESSION;
 }
 let AGORA_CLIENT=null,AGORA_TRACKS=[];
 async function agoraPublish(){
@@ -1098,23 +1094,22 @@ async function agoraPublish(){
  if(!camOn&&AGORA_TRACKS[1]){AGORA_TRACKS[1].close();AGORA_TRACKS[1]=null}
  const tracks=AGORA_TRACKS.filter(Boolean);if(!tracks.length)throw new Error('Turn on your camera or microphone to go live');
  await AGORA_CLIENT.publish(tracks);
- await XDB.rest('rtc_session_members','POST',{session_id:AGORA_SESSION.id,user_id:AUTH.uid(),role:'publisher'},'return=minimal');
  const stage=$('rtcStage');if(stage&&AGORA_TRACKS[1])AGORA_TRACKS[1].play(stage);
 }
 async function agoraAcceptCall(inv){
  if(!inv||!XDB.live())throw new Error('This call invitation is no longer available');
- const mod=await import('https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.23.2/+esm'),RTC=mod.default||mod,uid=agoraUid(AUTH.uid());
- const r=await fetch(SB.url+'/functions/v1/agora-token',{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'Content-Type':'application/json'},body:JSON.stringify({channel:inv.channel,uid,role:'audience',ttlSeconds:3600})});
- let data={};try{data=await r.json()}catch(e){}if(!r.ok)throw new Error(data.error||'Agora call token request failed');
- AGORA_SESSION={id:inv.session_id,channel:inv.channel,session_type:inv.session_type,token:data.token,uid};AGORA_CLIENT=RTC.createClient({mode:'rtc',codec:'vp8'});
+ const mod=await import('https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.23.2/+esm'),RTC=mod.default||mod;
+ await XDB.rest('rpc/join_rtc_session','POST',{p_session_id:inv.session_id});
+ const data=await agoraToken(inv.session_id,'audience');
+ AGORA_SESSION={id:inv.session_id,channel:data.channel,session_type:inv.session_type,token:data.token,uid:data.uid};AGORA_CLIENT=RTC.createClient({mode:'rtc',codec:'vp8'});
  AGORA_CLIENT.on('user-published',async(user,mediaType)=>{await AGORA_CLIENT.subscribe(user,mediaType);const stage=$('rtcStage');if(mediaType==='video'&&stage)user.videoTrack.play(stage);if(mediaType==='audio')user.audioTrack.play()});
- await AGORA_CLIENT.join(AGORA_APP_ID,inv.channel,data.token,uid);await XDB.rest('rtc_session_members?session_id=eq.'+encodeURIComponent(inv.session_id)+'&user_id=eq.'+encodeURIComponent(AUTH.uid()),'PATCH',{left_at:null,joined_at:new Date().toISOString()},'return=minimal');
+ await AGORA_CLIENT.join(AGORA_APP_ID,data.channel,data.token,data.uid);
  const stage=$('rtcStage');if(stage)stage.innerHTML='<small>Connected to the call</small>';return AGORA_SESSION;
 }
 async function agoraStop(){
  const s=AGORA_SESSION;try{for(const t of AGORA_TRACKS){if(t)t.close()}if(AGORA_CLIENT)await AGORA_CLIENT.leave()}catch(e){}
  AGORA_TRACKS=[];AGORA_CLIENT=null;AGORA_SESSION=null;
- if(s&&XDB.live()){try{await XDB.rest('rtc_session_members?session_id=eq.'+encodeURIComponent(s.id)+'&user_id=eq.'+encodeURIComponent(AUTH.uid()),'PATCH',{left_at:new Date().toISOString()},'return=minimal');await XDB.rest('rtc_sessions?id=eq.'+encodeURIComponent(s.id)+'&owner_id=eq.'+encodeURIComponent(AUTH.uid()),'PATCH',{status:'ended',ended_at:new Date().toISOString()},'return=minimal')}catch(e){}}
+ if(s&&XDB.live()){try{await XDB.rest('rpc/leave_rtc_session','POST',{p_session_id:s.id});await XDB.rest('rpc/end_rtc_session','POST',{p_session_id:s.id})}catch(e){}}
 }
 const SL={st:'asking',stream:null,gen:0,face:'user',cam:1,mic:1,title:'',cat:'',aud:'Everyone',cmts:1,replay:0,cover:'',force:0,ac:0,mt:0,cd:0};
 /* ---------- camera ---------- */
