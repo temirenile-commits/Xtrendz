@@ -1,0 +1,81 @@
+diff --git a/index.html b/index.html
+index 5d07c14..c286aac 100644
+--- a/index.html
++++ b/index.html
+@@ -612,7 +612,7 @@ setup:lg+`<div class='av' style='width:84px;height:84px;margin:0 auto 12px;backg
+ let on=false;try{on=!!localStorage.getItem('at_user')}catch(e){}a.innerHTML=(on?`<p class='lk' style='text-align:left;margin:0 0 10px' onclick='$("auth").style.display="none"'>Close</p>`:'')+F[s];a.style.display='flex';a.scrollTop=0}
+ function enter(r){ROLE=r=='admin'?'admin':'user';try{if(XDB.live())localStorage.setItem('at_role',ROLE);else localStorage.removeItem('at_user')}catch(e){}buildNav();badges();$('auth').style.display='none';openS('HomeFeed');toast(XDB.live()?'Welcome to Xtrend':'Explore public content — sign in to interact')}
+ function logout(){if(SBL())AUTH.logout();try{localStorage.removeItem('at_user')}catch(e){}auth('welcome')}
+-async function enterLive(){let role='user';try{const me=await AUTH.rpc('my_profile');const r=Array.isArray(me)?me[0]:me;if(r&&r.role=='admin')role='admin';if(r&&r.username){OB.u=r.username;OB.name=r.display_name||''}}catch(e){}try{await Promise.all([XDB.loadProfiles(),XDB.loadRelationships(),XDB.loadMessageRequests()])}catch(e){}enter(role);API.syncEnt().catch(()=>{})}
++async function enterLive(){let role='user';try{const me=await AUTH.rpc('my_profile');const r=Array.isArray(me)?me[0]:me;if(r&&r.role=='admin')role='admin';if(r&&r.username){OB.u=r.username;OB.name=r.display_name||''}}catch(e){}try{await Promise.all([XDB.loadProfiles(),XDB.loadRelationships(),XDB.loadMessageRequests(),XDB.loadStories().catch(()=>[])])}catch(e){}enter(role);API.syncEnt().catch(()=>{})}
+ async function finishOnb(){if(SBL()){try{const uid=AUTH.uid();await AUTH.db('PATCH','profiles?id=eq.'+uid,{display_name:OB.name||undefined,bio:OB.bio||'',interests:OB.ints,onboarded:true,onboarding_step:8},'return=minimal');if(OB.u)await AUTH.db('PATCH','profiles?id=eq.'+uid,{username:OB.u.toLowerCase()},'return=minimal').catch(()=>{})}catch(e){toast('Could not save your profile yet. You can edit it later.')}}enter(ROLE_FOR_LIVE())}
+ const ROLE_FOR_LIVE=()=>'user';
+ function boot(){const T=['Checking connection...','Checking local storage...','Checking session...','Loading preferences...','Checking app version...'];let ok=1,ses=0;try{localStorage.setItem('at_t','1');localStorage.removeItem('at_t');ses=!!localStorage.getItem('at_token')}catch(e){ok=0}
+@@ -709,7 +709,7 @@ function person(n){openS('PersonProfile',0,n)}
+ function openStory(i){openS('StoryViewer',0,i)}
+ function stR(j){if(j!=null)SI=j;clearTimeout(STT);const n=PP[SI];main.style.background='';main.innerHTML=`<div class='vw' style='background:${g(SI)}' onclick='stTap(event)'><div><div class='prog'>${PP.map((_,j)=>`<i class='${j<SI?'on':''}'>${j==SI?`<b style='animation:bar 5s linear forwards'></b>`:''}</i>`).join('')}</div><div class='u' style='margin:12px 0 0'><div class='av' style='background:${g(SI+2)}'></div><div><b>${n}</b><span>${SI+1}h ago</span></div><span style='margin-left:auto' onclick='event.stopPropagation();back()'>${ic('x',20)}</span></div></div><div class='inp' onclick='event.stopPropagation()'><input id='sri' placeholder='Reply to ${n}...'><button class='btn' onclick='stRep()'>Send</button></div></div>`;STT=setTimeout(()=>SI<PP.length-1?(SI++,stR()):back(),5000)}
+ function stTap(e){if(e.target.closest('.inp'))return;const x=e.clientX-e.currentTarget.getBoundingClientRect().left;if(x<e.currentTarget.offsetWidth/3&&SI>0)SI--;else if(SI<PP.length-1)SI++;else return back();stR()}
+-function stRep(){toast('Story replies are unavailable until the story-activity backend is connected')}
++function stRep(){return svReply()}
+ /* notifications */
+ V.bell=()=>{setTimeout(()=>{if(XDB.live()){NTST='loading';ntR();XDB.loadNotifications().then(()=>{NTST='ok'}).catch(()=>{NTST='error'}).finally(ntR)}else ntR()});return `<h2>Notifications</h2><div class='chips' id='ntf'>${['All','Friend requests','Likes','Comments','Mentions','Messages','Calls','Live','Creators'].map(c=>`<span class='sc${c==NF?' on':''}' onclick='NF="${c}";ntR()'>${c}</span>`).join('')}</div><span class='sc' onclick='XDB.live()?XDB.markAllNotifications().then(()=>{NT.forEach(x=>x.r=1);ntR();badges()}).catch(()=>toast("Could not mark notifications read")):(toast("Sign in to manage notifications"))'>Mark all read</span><span class='sc' onclick='toast('Notification deletion is not available')'>Clear</span><div id='ntx' style='margin-top:10px'></div>`};
+ 	function ntR(){const e=$('ntx');if(!e)return;if(NTST=='loading'){e.innerHTML=skelH(3);return}if(NTST=='error'){e.innerHTML=`<div class='glass card' style='text-align:center'>Could not load notifications.<br><button class='btn' style='margin-top:10px' onclick='openS("Notifications")'>Retry</button></div>`;return}document.querySelectorAll('#ntf .sc').forEach(s=>s.classList.toggle('on',s.textContent==NF));const a=NT.filter(x=>NF=='All'||x.c==NF);e.innerHTML=a.length?a.map(x=>`<div class='glass row' style='cursor:pointer' onclick='NT[${NT.indexOf(x)}].r=1;XDB.live()&&XDB.markNotification(NT[${NT.indexOf(x)}].dbid).catch(()=>{});badges();${x.inv?`RTC_INV=NT[${NT.indexOf(x)}].inv;openS("IncomingCall")`:`openS("${x.go}")` }'>${ic(x.i,20)}<div class='m'>${x.t}<small>${x.w} ago</small></div>${x.r?'':`<i class='dot' style='position:static'></i>`}</div>`).join(''):`<div class='glass card' style='text-align:center'>You are all caught up</div>`}
+@@ -876,7 +876,26 @@ function svDraw(){const s=STORIES[SV.u],it=s.items[SV.i];fsShow(`<div class='fsv
+ <div class='fsf'><div class='srx'>${['\u2764\ufe0f','\ud83d\udd25','\ud83d\ude02','\ud83d\ude2e','\ud83d\udc4f'].map(e=>`<span onclick='svReact("${e}")'>${e}</span>`).join('')}</div><div class='inp'><input id='sri' placeholder='Reply to ${esc(s.by.slice(0,18))}...' onfocus='SV.paused=1' onblur='SV.paused=0'><button class='btn' onclick='svReply()'>Send</button></div></div></div>`)}
+ function svMsg(m){toast('Story messages are unavailable until the story-message backend is connected')}
+ function svReact(){toast('Story reactions are unavailable until the story-activity backend is connected')}
+-function svReply(){toast('Story replies are unavailable until the story-message backend is connected')}
++async function svReply(){
++const s=STORIES[SV.u],it=s&&s.items[SV.i],inp=$('sri'),btn=inp&&inp.parentNode?inp.parentNode.querySelector('button'):null;
++if(!it||SV.rep)return;
++const body=inp?inp.value.trim():'';
++if(!body)return;
++if(!AUTH.uid()){toast('Sign in to reply to stories');return}
++if(!it.sid){toast('This story is not stored on the server, so it cannot be replied to');return}
++SV.rep=1;SV.paused=1;if(btn){btn.disabled=true;btn.textContent='Sending...'}
++if(!it.cid)it.cid=newIdem();
++try{
++const r=await AUTH.rpc('reply_to_story',{p_story_id:it.sid,p_body:body,p_client_message_id:it.cid});
++const d=Array.isArray(r)?r[0]:r;
++if(!d||!d.message_id)throw Object.assign(new Error('The server did not confirm the reply'),{status:502});
++it.cid=null;if(inp)inp.value='';
++toast(d.duplicate?'Reply already sent':'Reply sent')
++}catch(e){
++const st=e&&e.status;
++toast(st===401||st===403?'Sign in again to reply to this story':st===404?'Story replies are not available on this server yet':st&&st>=500?'Server error. Your reply was not confirmed; tap Send to retry':e&&e.message?'Could not send reply: '+e.message:'Network error. Your reply was not confirmed; tap Send to retry')
++}finally{SV.rep=0;SV.paused=0;if(btn){btn.disabled=false;btn.textContent='Send'}}
++}
+ /* story creation */
+ const SC2={mode:'Text',bg:1,text:'',img:-1,crop:'9:16',aud:'Friends',ov:'',stage:'edit',cam:0,up:0};
+ S.CreateStory=()=>{Object.assign(SC2,{stage:'edit',up:0,cam:0});setTimeout(csR2);return `<div id='csx'></div>`};
+@@ -1545,6 +1564,19 @@ const XDB={
+  const rows=await this.rest('notifications?select=id,entity_id,notification_type,payload,created_at,read_at,actor:profiles!notifications_actor_id_fkey(username,display_name)&recipient_id=eq.'+encodeURIComponent(uid)+'&order=created_at.desc&limit=50');
+  const map={like:['heart','Likes','PostCard'],comment:['comment','Comments','PostCard'],mention:['tag','Mentions','PostCard'],friend_request:['user','Friend requests','FriendRequests'],follow:['user','Followers','FriendsList'],message:['comment','Messages','ChatsInbox'],call:['phone','Calls','IncomingCall'],live:['live','Live','LiveViewer'],creator:['sparkle','Creators','Creators']};
+  NT.splice(0,...rows.map(r=>{const a=r.actor||{},m=map[r.notification_type]||['bell','All','Notifications'],inv=r.notification_type==='call'&&r.payload?Object.assign({},r.payload,{session_id:r.entity_id}):null;return {i:m[0],c:m[1],go:m[2],inv,t:inv?`<b>${esc(a.display_name||a.username||'Someone')}</b> is calling`:`<b>${esc(a.display_name||a.username||'Someone')}</b> ${(r.payload&&r.payload.label)||r.notification_type}`,w:timeAgo(r.created_at),r:!!r.read_at,dbid:r.id}}));return rows;
++	},
++	async loadStories(){
++	 const uid=AUTH.uid();if(!uid)return [];
++	 const now=encodeURIComponent(new Date().toISOString()),rows=[];
++	 for(let off=0;;off+=100){const pg=await this.rest('stories?select=id,owner_id,media_id,body,audience,created_at&status=eq.published&expires_at=gt.'+now+'&order=created_at.asc&limit=100&offset='+off);rows.push(...pg);if(pg.length<100)break}
++	 const ids=[...new Set(rows.map(r=>r.owner_id))],ps=[];
++	 for(let i=0;i<ids.length;i+=50){ps.push(...await this.rest('profiles?select=id,username,display_name&id=in.('+ids.slice(i,i+50).map(encodeURIComponent).join(',')+')'))}
++	 const by=Object.fromEntries(ps.map(p=>[p.id,p])),grp=new Map();
++	 rows.forEach((r,i)=>{if(!grp.has(r.owner_id))grp.set(r.owner_id,[]);grp.get(r.owner_id).push({sid:r.id,t:timeAgo(r.created_at).replace('now','0m'),g:i%6,type:'text',cap:r.body,aud:r.audience,fail:r.media_id?1:0})});
++	 const own=grp.get(uid)||[];grp.delete(uid);
++	 STORIES.splice(0,STORIES.length,{by:'You',own:1,items:own});
++	 grp.forEach((items,oid)=>{const p=by[oid]||{};STORIES.push({by:p.display_name||p.username||'XTREND user',ownerId:oid,items})});
++	 return rows;
+ 	},
+ 	 async loadConversations(){
+   const uid=AUTH.uid();if(!uid)return [];
+@@ -1693,8 +1725,8 @@ S.SellerEarnings=()=>{if(!sellerOn())return sellerPitch('Seller pass needed to v
+ const CRS={on:0,plans:[],tips:[],subs:[]};
+ const crE=()=>{const tg=CRS.tips.reduce((a,t)=>a+t.p*t.n,0),sg=CRS.subs.reduce((a,s)=>a+s.p,0),tf=Math.round(tg*CFG.fees.gifts/100),sf=Math.round(sg*CFG.fees.creatorSub/100);return{g:tg+sg,f:tf+sf,n:tg+sg-tf-sf}};
+ S.CreatorStudio=()=>{const e=crE(),ok=allow('creatorSubs');return st([['Gross',money(e.g)],['Xtrend fees',money(e.f)],['Net earnings',money(e.n)],['Subscribers',CRS.subs.length]])+`<small style='color:var(--mut)'>Fees: ${CFG.fees.gifts}% on gifts, ${CFG.fees.creatorSub}% on subscriptions.</small><button class='btn' style='padding:12px;width:100%;margin:8px 0' onclick='${e.n>=5000?'toast("Payout requested")':'toast("Minimum payout is \u20a65,000")'}'>Request payout</button>
+-<div class='mh2'><b>Subscriber-only content</b></div>`+(ok?`<div class='glass card'><div class='set' style='border:0;padding:0'><div>Let fans subscribe for exclusive content and subscriber-only lives</div><label class='sw'><input type='checkbox' ${CRS.on?'checked':''} onchange='CRS.on=this.checked;openS("CreatorStudio",1)'><i></i></label></div></div>`+(CRS.on?CRS.plans.map((p,i)=>`<div class='glass card adr'><input value='${esc(p[0])}' onchange='CRS.plans[${i}][0]=this.value'><label>\u20a6 / month <input type='number' min='0' value='${p[1]}' style='width:90px' onchange='CRS.plans[${i}][1]=+this.value;openS("CreatorStudio",1)'></label><small>You receive ${money(Math.round(p[1]*(100-CFG.fees.creatorSub)/100))} per subscriber</small><input value='${esc(p[2])}' onchange='CRS.plans[${i}][2]=this.value'><span class='sc' onclick='CRS.plans.splice(${i},1);openS("CreatorStudio",1)'>Remove tier</span></div>`).join('')+`<span class='sc' onclick='CRS.plans.push(["New tier",2000,"Describe the perks"]);openS("CreatorStudio",1)'>Add a tier</span>`:''):`<div class='glass card' style='text-align:center'>${ic('crown',24)}<p>${CFG.gateLabels.creatorSubs} needs a Premium pass.</p><button class='btn' style='padding:10px 20px' onclick='openS("Paywall",0,"creatorSubs")'>See passes</button></div>`)+`<div class='mh2'><b>Tips received</b><span class='tag' onclick='crTip()'>Simulate a tip</span></div>`+CRS.tips.map(t=>{const gg=CFG.gifts.find(x=>x.id==t.gid)||{e:'\ud83c\udf81',n:'Gift'},gr=t.p*t.n,f=Math.round(gr*CFG.fees.gifts/100);return `<div class='glass row'><div class='gem' style='font-size:26px;width:40px'>${gAr(gg,1)}</div><div class='m'><b>${esc(t.from)} sent ${esc(gg.n)}${t.n>1?' \u00d7'+t.n:''}</b><small>${t.t} \u00b7 ${money(gr)} gross \u00b7 fee ${money(f)} \u00b7 you get ${money(gr-f)}</small></div></div>`}).join('')+`<div class='mh2'><b>Subscribers</b></div>`+(CRS.subs.map(s=>`<div class='glass row'><div class='m'><b>${esc(s.from)}</b><small>${s.tier} \u00b7 ${money(s.p)} / month</small></div></div>`).join('')||`<div class='glass card' style='text-align:center;color:var(--mut)'>No subscribers yet</div>`)};
+-function crTip(){toast('Creator tips are unavailable until the creator payments backend is connected')}
++<div class='mh2'><b>Subscriber-only content</b></div>`+(ok?`<div class='glass card'><div class='set' style='border:0;padding:0'><div>Let fans subscribe for exclusive content and subscriber-only lives</div><label class='sw'><input type='checkbox' ${CRS.on?'checked':''} onchange='CRS.on=this.checked;openS("CreatorStudio",1)'><i></i></label></div></div>`+(CRS.on?CRS.plans.map((p,i)=>`<div class='glass card adr'><input value='${esc(p[0])}' onchange='CRS.plans[${i}][0]=this.value'><label>\u20a6 / month <input type='number' min='0' value='${p[1]}' style='width:90px' onchange='CRS.plans[${i}][1]=+this.value;openS("CreatorStudio",1)'></label><small>You receive ${money(Math.round(p[1]*(100-CFG.fees.creatorSub)/100))} per subscriber</small><input value='${esc(p[2])}' onchange='CRS.plans[${i}][2]=this.value'><span class='sc' onclick='CRS.plans.splice(${i},1);openS("CreatorStudio",1)'>Remove tier</span></div>`).join('')+`<span class='sc' onclick='CRS.plans.push(["New tier",2000,"Describe the perks"]);openS("CreatorStudio",1)'>Add a tier</span>`:''):`<div class='glass card' style='text-align:center'>${ic('crown',24)}<p>${CFG.gateLabels.creatorSubs} needs a Premium pass.</p><button class='btn' style='padding:10px 20px' onclick='openS("Paywall",0,"creatorSubs")'>See passes</button></div>`)+`<div class='mh2'><b>Tips received</b></div>`+CRS.tips.map(t=>{const gg=CFG.gifts.find(x=>x.id==t.gid)||{e:'\ud83c\udf81',n:'Gift'},gr=t.p*t.n,f=Math.round(gr*CFG.fees.gifts/100);return `<div class='glass row'><div class='gem' style='font-size:26px;width:40px'>${gAr(gg,1)}</div><div class='m'><b>${esc(t.from)} sent ${esc(gg.n)}${t.n>1?' \u00d7'+t.n:''}</b><small>${t.t} \u00b7 ${money(gr)} gross \u00b7 fee ${money(f)} \u00b7 you get ${money(gr-f)}</small></div></div>`}).join('')+`<div class='mh2'><b>Subscribers</b></div>`+(CRS.subs.map(s=>`<div class='glass row'><div class='m'><b>${esc(s.from)}</b><small>${s.tier} \u00b7 ${money(s.p)} / month</small></div></div>`).join('')||`<div class='glass card' style='text-align:center;color:var(--mut)'>No subscribers yet</div>`)};
++function crTip(){toast('Tips need a connected payment provider. No payment was recorded.')}
+ /* ===== Admin: pricing, gifts, fees, access (everything saves instantly and applies app-wide) ===== */
+ const svd=`<div class='svd' id='svd'>Changes save automatically and apply across the app straight away.</div>`,ni=(p,v,w)=>`<input type='number' min='0' step='any' value='${v}' style='width:${w||90}px' onchange='cfgNum("${p}",this.value)'>`,pth=(p,f)=>{const k=p.split('.');let o=CFG;k.slice(0,-1).forEach(x=>o=o[x]);f(o,k[k.length-1])};
+ function cfgNum(p,v){cfgSet(()=>pth(p,(o,k)=>{const was=o[k];o[k]=Math.max(0,+v||0);if(/^gifts\.\d+\.price$/.test(p)&&!was&&o[k]>0)o.on=1}),p+' set to '+v);if(CUR=='AdminGifts'&&/^gifts\./.test(p))openS('AdminGifts',1)}function cfgText(p,v){cfgSet(()=>pth(p,(o,k)=>{o[k]=v}),p+' renamed to '+v)}function cfgBool(p,v){cfgSet(()=>pth(p,(o,k)=>{o[k]=v?1:0}),p+(v?' enabled':' disabled'))}
