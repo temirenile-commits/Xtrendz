@@ -359,20 +359,20 @@ bg.onclick=()=>tog(!side.classList.contains('open'));scrim.onclick=()=>tog(false
 let sx=null;
 addEventListener('touchstart',e=>{const x=e.touches[0].clientX;sx=(x>innerWidth-24||side.classList.contains('open'))?x:null},{passive:true});
 addEventListener('touchend',e=>{if(sx===null)return;const d=e.changedTouches[0].clientX-sx;if(d<-50)tog(true);if(d>50)tog(false);sx=null});
-const stories=()=>`<div class="stories"><div class="st" onclick="openS('CreateStory')"><div class="ring me">${ic('plus',22)}</div>Your story</div>${['Ada','Tobi','Zee','Kemi','Sam','Lola'].map((n,i)=>`<div class="st" onclick="openStory(${i})"><div class="ring"><i style="background:${g(i)}"></i></div>${n}</div>`).join('')}</div>`;
-const like=(n)=>`<span onclick="this.classList.toggle('on')">${ic('heart')} ${n}</span>`;
+const stories=()=>`<div class="stories"><div class="st" onclick="openS('CreateStory')"><div class="ring me">${ic('plus',22)}</div>Your story</div></div>`;
+const like=()=>`<span>${ic('heart')} 0</span>`;
 const V={
-search:()=>`<div class='inp' style='margin:0 0 12px'><input id='q' placeholder='Search #tags, @people, posts' oninput='srch(this.value)'></div><div class='chips'><span class='chip on'>Top</span><span class='chip'>Latest</span><span class='chip'>People</span><span class='chip'>#Tags</span><span class='chip'>Media</span></div><div id='res'>${trend()}</div>`,
-bell:()=>`<h2>Notifications</h2><div class='chips'>${['All','Friend requests','Likes','Comments','Mentions','Followers','Messages','Calls','Live','Creators','Payments'].map((c,i)=>`<span class='chip${i?'':' on'}'>${c}</span>`).join('')}</div><span class='sc' onclick='toast("All marked as read")'>Mark as read</span><span class='sc' onclick='toast("Notifications cleared")'>Clear</span><span class='sc' onclick='scr("NotificationSettings")'>Settings</span>`+[['heart','<b>Ada</b> liked your post','2m'],['tag','<b>Tobi</b> mentioned you in a post','10m'],['user','<b>Zee</b> sent you a friend request','1h'],['camera','<b>Kemi</b> tagged you in a photo','3h'],['repost','<b>Sam</b> reposted your post','5h']].map(([i,t,w])=>`<div class='row' style='padding:10px 0;margin:0;border-bottom:1px solid var(--bd)'>${ic(i,20)}<div class='m'>${t}<small>${w} ago</small></div></div>`).join(''),
-mark:()=>`<h2>Saved</h2><div class='chips'><span class='chip on'>All</span><span class='chip'>Design</span><span class='chip'>Recipes</span><span class='chip'>+ New</span></div>`+['Golden hour at the market','Build a login in 60s','Hot take: group chats are the real social networks'].map((t,i)=>`<div class='glass card'><div class='u'><div class='av' style='background:${g(i)}'></div><div><b>${['Ada','Tobi','Kemi'][i]}</b><span>Saved ${i+1}d ago</span></div></div><p>${t}</p></div>`).join(''),
-home:()=>stories()+`<div class='tabs'><b class='on'>For you</b><b>Following</b><b>Friends</b><b>Trending</b></div>`+[['Ada','Golden hour at the market with <span class="tag">@Zee</span> in Lekki','#photography'],['Tobi','Shipped my first app this weekend!','#buildinpublic']].map(([n,t,h],i)=>`<div class="glass card"><div class="u"><div class="av" onclick="person('${n}')" style="background:${g(i)}"></div><div><b>${n}</b><span>2h · Lagos</span></div></div><p>${t} <span class='tag' onclick='tagSearch(this.textContent)'>${h}</span></p><div class="pic" style="background:${g(i+2)}"></div><div class="acts">${like(120+i*40)}<span>${ic('comment')} 18</span><span>${ic('repost')} 9</span><span onclick='sv(this)'>${ic('mark')}</span><span>${ic('share')}</span></div></div>`).join(''),
-reels:()=>[0,1].map(i=>`<div class="reel" style="background:${g(i*2+1)}"><div class="cap"><b>@${['dancewithzee','tobi.codes'][i]}</b><p>${['Friday vibes','Build a login in 60s'][i]}</p><small>${ic('music',13)} Original sound</small></div><div class="rail"><div onclick="this.classList.toggle('on')">${ic('heart',22)}</div><div>${ic('comment',22)}</div><div>${ic('share',22)}</div><div>${ic('music',22)}</div></div></div>`).join(''),
-chat:()=>`<h2>Messages</h2>`+[['Ada','See you at 7? 😄',2],['Tobi','Voice note · 0:24',0],['Study Group','Zee: who has the notes?',5]].map(([n,m,b],i)=>`<div class="glass row" onclick="thread('${n}')"><div class="av" style="background:${g(i)}"></div><div class="m"><b>${n}</b><small>${m}</small></div>${b?`<span class="badge">${b}</span>`:''}</div>`).join(''),
-me:()=>`<div class="glass card" style="text-align:center"><div class="av" style="width:84px;height:84px;margin:0 auto 10px;background:${g(0)}"></div><b>Your Name</b><span style="display:block;color:var(--mut);font-size:13px">@you</span><div class="acts" style="justify-content:center;margin-top:12px"><span><b>248</b> posts</span><span><b>12K</b> followers</span><span><b>340</b> following</span></div></div>`
+ search:()=>`<div class='inp' style='margin:0 0 12px'><input id='q' placeholder='Search people, posts, reels, music, groups' oninput='srch(this.value)'></div><div id='res'><div class='glass card' style='text-align:center'>No results found.</div></div>`,
+ bell:()=>`<h2>Notifications</h2><div class='glass card' style='text-align:center'>You are all caught up.</div>`,
+ mark:()=>`<h2>Saved</h2><div class='glass card' style='text-align:center'>Nothing saved yet.</div>`,
+ home:()=>stories()+`<div class='tabs'><b class='on'>For you</b><b>Following</b><b>Friends</b><b>Trending</b></div><div class='glass card' style='text-align:center'>No posts yet. Be the first to share something.</div>`,
+ reels:()=>`<div class='glass card' style='text-align:center'>No reels available yet.</div>`,
+ chat:()=>`<h2>Messages</h2><div class='glass card' style='text-align:center'>No conversations yet.</div>`,
+ me:()=>`<div class='glass card' style='text-align:center'><div class='av' style='width:84px;height:84px;margin:0 auto 10px'></div><b>Your profile</b><small style='display:block;color:var(--mut)'>Sign in to load your profile.</small></div>`
 };
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const TR=[['#XtrendLaunch','12.4K'],['#CampusLife','8.1K'],['#AfrobeatsFriday','5.7K'],['#BuildInPublic','3.2K']];
-const trend=()=>`<b>Trending for you</b>`+TR.map(([t,n])=>`<div class='tr' onclick='srch(this.firstChild.textContent,1)'><span class='tag'>${t}</span><small>${n} posts</small></div>`).join('')+`<b style='display:block;margin-top:14px'>Who to follow</b>`+['Ada','Zee','Sam'].map((n,i)=>`<div class='row' style='padding:10px 0;margin:0'><div class='av' style='background:${g(i)}'></div><div class='m'><b>${n}</b><small>@${n.toLowerCase()}</small></div><button class='fol' onclick='fl(this)'>Follow</button></div>`).join('');
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const TR=[];
+const trend=()=>`<div class='glass card' style='text-align:center'>No results found.</div>`;
 const set=(t,s,x='',c='')=>`<div class='set'><div><b>${t}</b><small>${s}</small></div><label class='sw'><input type='checkbox' ${c} ${x}><i></i></label></div>`;
 function fl(b,a='Follow',c='Following'){b.classList.toggle('on');b.textContent=b.classList.contains('on')?c:a}
 const fj=b=>fl(b,'Join','Joined');
@@ -404,7 +404,7 @@ document.querySelectorAll('.tile').forEach((t,k)=>t.classList.toggle('on',k===i+
 if(!q)toast(i<0?'Default theme':WP[i].l+' theme')}
 const themeGrid=()=>`<div class='sec'>App theme</div><div class='tgrid'>`+[{l:'Default',t:''}].concat(WP).map((w,k)=>`<div class='tile${k==WPI+1?' on':''}' onclick='setWP(${k-1})' style='${w.t?'background-image:url('+w.t+')':''}'><i>${ic('check',14)}</i><span>${w.l}</span></div>`).join('')+`</div>`;
 Object.assign(UI,{phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',vol:'<path d="M4 9v6h4l5 4V5L8 9zM17 8a5 5 0 0 1 0 8"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',play:'<path d="M7 4l13 8-13 8z"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>'});
-const PP=['Ada','Tobi','Zee','Kemi','Sam','Lola'];let CUR='',TM=0,CBG=-1;
+const PP=[];let CUR='',TM=0,CBG=-1;
 try{CBG=parseInt(localStorage.getItem('at_cbg'));if(isNaN(CBG))CBG=-1}catch(e){}
 const bt=b=>`<button class='fol' onclick='act(this)'>${b}</button>`;
 const rw=a=>a.map(([t,s,b],i)=>`<div class='glass row'><div class='av' onclick='person("${t}")' style='background:${g(i)}'></div><div class='m'><b>${t}</b><small>${s||''}</small></div>${b?b.split('|').map(bt).join(' '):''}</div>`).join('');
@@ -478,8 +478,8 @@ ContentModeration:()=>rw([['Reported post','Spam \u00b7 3 reports','Remove|Keep'
 const $=id=>document.getElementById(id);
 Object.assign(UI,{more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',music:UI.music});
 const NET={off:0,local:0,rr:1},BL={},EMJ=['😀','😂','❤️','🔥','👍','🙏','😮','🎉'];let CN='',GR=0,RP=-1,ED=-1,SEL=-1,TY=0,HL=-1,IF='All',IQ='',AF=0,CF='Messages';
-const IB=[{n:'Ada',m:'See you at 7?',t:'9:12',u:2,on:1,k:'f'},{n:'Tobi',m:'Voice note 0:24',t:'8:40',u:0,k:'f'},{n:'Study Group',m:'Zee: who has the notes?',t:'Yesterday',u:5,k:'g'},{n:'Kemi',m:'',t:'now',u:1,on:1,ty:1,k:'f'},{n:'Sam',m:'Thanks!',t:'Mon',u:0,k:'f'}];
-const CV={Ada:[{m:'See you at 7?',me:0,tm:'9:12',d:'Today'},{m:'Yes! Bringing snacks',me:1,st:'read',tm:'9:14'}],'Study Group':[{m:'Who has the notes?',me:0,by:'Zee',tm:'Yesterday',d:'Yesterday'}]};
+const IB=[];
+const CV={};
 const sec=a=>a.map(([t,l])=>`<div class='glass card'><b>${t}</b><div>${l.map(x=>`<span class='sc' onclick='toast("${x}")'>${x}</span>`).join('')}</div></div>`).join('');
 /* 5.1 ChatsInbox */
 const ihtml=()=>`<div style='display:flex;align-items:center;gap:8px;margin-bottom:10px'><h2 style='margin:0;flex:1'>Messages</h2><span class='cb s' onclick='newMsg()'>${ic('edit',18)}</span><span class='cb s' onclick='scr("CreateGroup")'>${ic('comm',18)}</span></div><div class='inp' style='margin:0 0 10px'><input placeholder='Search chats' value='${IQ}' oninput='IQ=this.value;ilist()'></div><div>${['All','Unread','Friends'].map(c=>`<span class='sc${c==IF?' on':''}' onclick='IF="${c}";inbox()'>${c}</span>`).join('')}</div><div id='il' style='margin-top:12px'></div>`;
@@ -518,7 +518,7 @@ function rbar(){const e=$('rbx');if(e)e.innerHTML=RP>=0?`<div class='bn'>Replyin
 function epT(){const e=$('epx');e.innerHTML=e.innerHTML?'':EMJ.map(m=>`<span class='sc' onclick='$("cIx").value+="${m}"'>${m}</span>`).join('')}
 function chatInfo(){openS('ChatInfo')}
 /* 5.3 MessageRequests */
-const RQ=[{n:'Tobi',m:'Hey, saw your post. Collab?'},{n:'Zee',m:'Hi! Love your reels'}];let RT='in';
+const RQ=[];let RT='in';
 function rqR(){const e=$('rqx');if(!e)return;e.innerHTML=`<div class='tabs'><b class='${RT=="in"?"on":""}' onclick='RT="in";rqR()'>Incoming</b><b class='${RT=="out"?"on":""}' onclick='RT="out";rqR()'>Outgoing</b></div>`+(RT=='out'?rw([['Sam','Request pending','Cancel']]):RQ.length?RQ.map((r,i)=>`<div class='glass card'><div class='u'><div class='av' style='background:${g(i)}'></div><div><b>${r.n}</b><span onclick='toast("Profile opened")' style='cursor:pointer'>View profile</span></div></div><p>${esc(r.m)}</p>${[['Accept','acc'],['Delete','del'],['Block','blk'],['Report','rep']].map(([l,k])=>`<span class='sc' onclick='rq(${i},"${k}")'>${l}</span>`).join('')}</div>`).join(''):`<div class='glass card' style='text-align:center'>No requests</div>`)}
 function rq(i,k){const r=RQ[i];if(k=='acc'){IB.unshift({n:r.n,m:r.m,t:'now',u:1,k:'f'});CV[r.n]=[{m:r.m,me:0,tm:'now',d:'Today'}];RQ.splice(i,1);toast('Accepted')}else if(k=='rep')toast('Reported');else{RQ.splice(i,1);toast(k=='blk'?'Sender blocked':'Request deleted')}rqR()}
 /* 5.4 Attachments */
@@ -582,14 +582,15 @@ NearbyDevices:()=>`<span class='sc' onclick='toast("Scanning...")'>Discover devi
 OfflineChats:()=>{setTimeout(ofR);return `<div id='ofx'></div>`}});
 
 /* ---------- Authentication ---------- */
-const TAKEN=['ada','tobi','zee','xtrend'],INT=['Music','Sports','Art','Tech','Fashion','Gaming','Food','Travel'];
+const TAKEN=[],INT=['Music','Sports','Art','Tech','Fashion','Gaming','Food','Travel'];
 function pwT(e){const i=e.parentElement.querySelector('input');i.type=i.type=='password'?'text':'password'}
 function suU(e){const v=e.value.trim().toLowerCase(),o=$('uav');o.textContent=v.length<3?'At least 3 characters':TAKEN.includes(v)?'Username taken. Choose another.':'Username available'}
 function suP(e){const v=e.value,r=[['8+ characters',v.length>=8],['An uppercase letter',/[A-Z]/.test(v)],['A number',/\d/.test(v)]];$('spr').innerHTML=r.map(([l,k])=>`<small style='display:block;color:${k?'var(--tx)':'var(--mut)'}'>${ic(k?'check':'x',11)} ${l}</small>`).join('');return r.every(x=>x[1])}
-function suGo(){const g=i=>$(i).value.trim(),er=(i,m)=>{$('e-'+i).textContent=m;return !!m};let bad=0;
+async function suGo(){const g=i=>$(i).value.trim(),er=(i,m)=>{$('e-'+i).textContent=m;return !!m};let bad=0;
 bad|=er('n',g('sn')?'':'Enter your name');bad|=er('u',(g('su').length>=3&&!TAKEN.includes(g('su').toLowerCase()))?'':'Pick an available username');bad|=er('m',/^\S+@\S+\.\S+$/.test(g('sm'))?'':'Enter a valid email');bad|=er('p',suP($('sp'))?'':'Password is too weak');bad|=er('t',$('stc').checked?'':'Accept the terms to continue');
-if(bad)return;if(navigator.onLine===false)return auth('netfail');auth('verify')}
-function demoGo(n){const T=['Load demo profile','Load sample conversations','Load sample posts','Enter demo environment'];auth('demoload');T.forEach((t,i)=>setTimeout(()=>{const e=$('dl');if(e)e.innerHTML=T.slice(0,i+1).map(x=>`<small style='display:block'>${ic('check',11)} ${x}</small>`).join('')},i*450));setTimeout(()=>enter(n=='Admin'?'admin':'user'),T.length*450+100)}
+if(bad)return;if(!SBL())return auth('netfail');try{const r=await AUTH.signup(g('sm'),g('sp'),{display_name:g('sn'),username:g('su').toLowerCase()});if(r.session)return enterLive();auth('login');toast('Check your email to confirm your account')}catch(e){$('e-m').textContent=e.message||'Could not create account'}}
+async function loginGo(){const id=$('li').value.trim(),pw=$('lp').value;if(!id||!pw){$('e-i').textContent='Enter your email and password';return}if(!SBL()){auth('netfail');return}try{await AUTH.login(id,pw);await enterLive()}catch(e){$('e-i').textContent=e.message||'Login failed'}}
+function demoGo(){auth('login')}
 function auth(s){const a=$('auth');if(s=='splash'){const p=$('splash');p.style.animation='none';p.offsetWidth;p.style.animation='';return}
 const lg=`<div style='text-align:center;margin-bottom:18px'><img class='lg' src='${LOGO}' style='width:80px'><h1 class='logo' style='font-size:28px;letter-spacing:6px;margin:8px 0 2px'>XTREND</h1></div>`,
 f=(l,t,id,v,x='')=>`<div class='fld'><label>${l}</label><div class='pw'><input id='${id}' type='${t}' value='${v||''}' placeholder='${l}' ${x}>${t=='password'?`<span class='eye' onclick='pwT(this)'>${ic('eye',18)}</span>`:''}</div><small id='e-${id.slice(1)}' class='err'></small></div>`,
@@ -600,8 +601,8 @@ signup:lg+f('Full name','text','sn')+f('Username','text','su','','oninput=suU(th
 verify:lg+P('Account verification: enter the 6-digit code we sent you (demo: 123456).')+f('Code','text','vc','123456')+B('Verify','auth("setup")')+L('Verify later','auth("setup")'),
 netfail:lg+P('Network failure. Check your connection and try again.')+B('Retry','auth("signup")'),
 retry:lg+P('Initialization error. Something went wrong starting the app.')+B('Retry','location.reload()'),
-login:lg+f('Username or email','text','li','demo@xtrend.app')+f('Password','password','lp','demo1234')+`<div class='set'><div>Remember session</div><label class='sw'><input type='checkbox' checked><i></i></label></div>`+B('Log in','enter()')+`<button class='fol on' style='padding:13px;width:100%' onclick='auth("demo")'>Demo login</button>`+L('Forgot password?','auth("recover")')+L('New here? Sign up','auth("signup")'),
-demo:lg+P('Select a demo account')+['Ada','Tobi','Zee','Admin'].map((n,i)=>`<div class='glass row' style='cursor:pointer' onclick='demoGo("${n}")'><div class='av' style='background:${g(i)}'></div><div class='m'><b>${n}</b><small>Demo profile</small></div></div>`).join('')+L('Back','auth("login")'),
+login:lg+f('Email','email','li')+f('Password','password','lp')+`<div class='set'><div>Remember session</div><label class='sw'><input type='checkbox' checked><i></i></label></div>`+B('Log in','loginGo()')+L('Forgot password?','auth("recover")')+L('New here? Sign up','auth("signup")'),
+demo:lg+P('Demo sign-in is disabled. Use your Supabase account.')+B('Go to login','auth("login")'),
 demoload:lg+`<div id='dl' class='glass card'>Starting...</div>`,
 recover:lg+P('Enter your email or username.')+f('Email or username','text','ri')+B('Send recovery code','auth("rverify")')+L('Back to login','auth("login")'),
 rverify:lg+P('Verify your recovery request with the code we sent (demo: 654321).')+f('Code','text','rc','654321')+B('Verify','auth("rreset")'),
@@ -609,13 +610,13 @@ rreset:lg+f('New password','password','rn')+f('Confirm password','password','rf'
 rresult:lg+`<div class='glass card' style='text-align:center'>${ic('check',36)}<h2 style='margin:8px 0 2px'>Password updated</h2><small style='color:var(--mut)'>You can log in now.</small></div>`+B('Go to login','auth("login")'),
 setup:lg+`<div class='av' style='width:84px;height:84px;margin:0 auto 12px;background:${g(3)}' onclick='toast("Photo picker")'></div>`+f('Display name','text','dn')+f('Username','text','un')+`<div class='fld'><label>Bio</label><textarea rows='2' placeholder='Tell people about you'></textarea></div><div class='fld'><label>Interests</label>${INT.map(i=>`<span class='sc' onclick='sv(this);this.classList.toggle("on")'>${i}</span>`).join('')}</div>`+set('Private account','Approve followers','','checked')+rw([['Ada','Find friends','Follow'],['Tobi','Find friends','Follow']])+B('Complete setup','enter()')+L('Skip for now','enter()')};
 let on=false;try{on=!!localStorage.getItem('at_user')}catch(e){}a.innerHTML=(on?`<p class='lk' style='text-align:left;margin:0 0 10px' onclick='$("auth").style.display="none"'>Close</p>`:'')+F[s];a.style.display='flex';a.scrollTop=0}
-function enter(r){ROLE=r=='admin'?'admin':'user';try{localStorage.setItem('at_user','demo');localStorage.setItem('at_role',ROLE)}catch(e){}buildNav();badges();$('auth').style.display='none';openS('HomeFeed');toast('Welcome to Xtrend')}
+function enter(r){ROLE=r=='admin'?'admin':'user';try{if(XDB.live())localStorage.setItem('at_role',ROLE);else localStorage.removeItem('at_user')}catch(e){}buildNav();badges();$('auth').style.display='none';openS('HomeFeed');toast(XDB.live()?'Welcome to Xtrend':'Explore public content — sign in to interact')}
 function logout(){if(SBL())AUTH.logout();try{localStorage.removeItem('at_user')}catch(e){}auth('welcome')}
-async function enterLive(){let role='user';try{const me=await AUTH.rpc('my_profile');const r=Array.isArray(me)?me[0]:me;if(r&&r.role=='admin')role='admin';if(r&&r.username){OB.u=r.username;OB.name=r.display_name||''}}catch(e){}enter(role);API.syncEnt().catch(()=>{})}
+async function enterLive(){let role='user';try{const me=await AUTH.rpc('my_profile');const r=Array.isArray(me)?me[0]:me;if(r&&r.role=='admin')role='admin';if(r&&r.username){OB.u=r.username;OB.name=r.display_name||''}}catch(e){}try{await XDB.loadProfiles()}catch(e){}enter(role);API.syncEnt().catch(()=>{})}
 async function finishOnb(){if(SBL()){try{const uid=AUTH.uid();await AUTH.db('PATCH','profiles?id=eq.'+uid,{display_name:OB.name||undefined,bio:OB.bio||'',interests:OB.ints,onboarded:true,onboarding_step:8},'return=minimal');if(OB.u)await AUTH.db('PATCH','profiles?id=eq.'+uid,{username:OB.u.toLowerCase()},'return=minimal').catch(()=>{})}catch(e){toast('Could not save your profile yet. You can edit it later.')}}enter(ROLE_FOR_LIVE())}
 const ROLE_FOR_LIVE=()=>'user';
-function boot(){const T=['Checking connection...','Checking local storage...','Checking session...','Loading preferences...','Checking app version...'];let ok=1,ses=0;try{localStorage.setItem('at_t','1');localStorage.removeItem('at_t');ses=!!localStorage.getItem('at_user')}catch(e){ok=0}
-T.forEach((t,i)=>setTimeout(()=>{const e=$('sinit');if(e)e.textContent=t},i*300));setTimeout(()=>{if(!ses)auth('welcome')},1500)}
+function boot(){const T=['Checking connection...','Checking local storage...','Checking session...','Loading preferences...','Checking app version...'];let ok=1,ses=0;try{localStorage.setItem('at_t','1');localStorage.removeItem('at_t');ses=!!localStorage.getItem('at_token')}catch(e){ok=0}
+T.forEach((t,i)=>setTimeout(()=>{const e=$('sinit');if(e)e.textContent=t},i*300));setTimeout(async()=>{if(ses&&SBL()){if(await AUTH.refresh())return enterLive();}auth('welcome')},1500)}
 /* ---------- Other screens ---------- */
 Object.assign(S,{
 CreatePost:()=>fm([['Post','area','What is happening?'],['Tag people','text','@username'],['Location (optional)','text','Add location'],['Hashtags','text','#tags'],['Audience','sel',['Public','Followers','Friends']],['Comments','sel',['Everyone','Friends only','Off']]],'Publish','Post published')+`<span class='sc' onclick='toast("Photos added")'>Add photos</span><span class='sc' onclick='toast("Video added")'>Add video</span><span class='sc' onclick='toast("Draft saved")'>Save draft</span>`,
@@ -698,9 +699,9 @@ function netChip(){const e=$('net');if(e)e.classList.toggle('off',!!NET.off)}
 $('fab').onclick=()=>FABF&&Function(FABF)();
 function showCreate(){openS('CreateMenu')}
 /* shared state */
-const FRIENDS=['Ada','Tobi','Kemi','Lola'],REQS=['Zee','Sam'],FOLL={},SUB={},CRE={Zee:'Dancer',Kemi:'Writer'},TX=[{n:'Live ticket',a:'$5.00',w:'Sep 28'},{n:'Refund',a:'$4.00',w:'Sep 12'}],CALLS=[{n:'Ada',ty:'Voice',dir:'Outgoing',d:'4:12',w:'Today'},{n:'Tobi',ty:'Video',dir:'Incoming',d:'12:40',w:'Yesterday'},{n:'Zee',ty:'Voice',dir:'Missed',d:'',w:'Mon'}];
+const FRIENDS=[],REQS=[],FOLL={},SUB={},CRE={},TX=[],CALLS=[];
 let CURC='Zee',PLAN=null,NF='All',FQ='',CFL='All',SQ='',SC='All',SI=0,CT=0,CALLN='',CALLTY='Voice';
-const NT=[{i:'heart',t:'<b>Ada</b> liked your post',w:'2m',c:'Likes',go:'PostCard'},{i:'tag',t:'<b>Tobi</b> mentioned you in a post',w:'10m',c:'Mentions',go:'PostCard'},{i:'user',t:'<b>Zee</b> sent you a friend request',w:'1h',c:'Friend requests',go:'FriendRequests'},{i:'comment',t:'<b>Kemi</b> sent you a message',w:'1h',c:'Messages',go:'ChatsInbox'},{i:'phone',t:'Missed call from <b>Sam</b>',w:'3h',c:'Calls',go:'CallHistory'},{i:'live',t:'<b>Zee</b> is live now',w:'4h',c:'Live',go:'LiveViewer'},{i:'sparkle',t:'<b>Zee</b> posted exclusive content',w:'5h',c:'Creators',go:'ExclusiveContent'}];
+const NT=[];
 /* person sheet: one place to message, call, follow, subscribe */
 function person(n){openS('PersonProfile',0,n)}
 /* stories: auto-advance, tap to navigate, replies land in the chat */
@@ -712,13 +713,13 @@ function stRep(){const t=$('sri').value.trim();if(!t)return;const n=PP[SI];CV[n]
 V.bell=()=>{setTimeout(()=>XDB.loadNotifications().catch(()=>{}).finally(ntR));return `<h2>Notifications</h2><div class='chips' id='ntf'>${['All','Friend requests','Likes','Comments','Mentions','Messages','Calls','Live','Creators'].map(c=>`<span class='sc${c==NF?' on':''}' onclick='NF="${c}";ntR()'>${c}</span>`).join('')}</div><span class='sc' onclick='NT.forEach(x=>x.r=1);ntR();badges()'>Mark all read</span><span class='sc' onclick='NT.length=0;ntR();badges()'>Clear</span><div id='ntx' style='margin-top:10px'></div>`};
 	function ntR(){const e=$('ntx');if(!e)return;document.querySelectorAll('#ntf .sc').forEach(s=>s.classList.toggle('on',s.textContent==NF));const a=NT.filter(x=>NF=='All'||x.c==NF);e.innerHTML=a.length?a.map(x=>`<div class='glass row' style='cursor:pointer' onclick='NT[${NT.indexOf(x)}].r=1;badges();${x.inv?`RTC_INV=NT[${NT.indexOf(x)}].inv;openS("IncomingCall")`:`openS("${x.go}")` }'>${ic(x.i,20)}<div class='m'>${x.t}<small>${x.w} ago</small></div>${x.r?'':`<i class='dot' style='position:static'></i>`}</div>`).join(''):`<div class='glass card' style='text-align:center'>You are all caught up</div>`}
 /* reels: full-screen snap feed */
-const RL=[['dancewithzee','Friday vibes','Original sound'],['tobi.codes','Build a login in 60s','Lo-fi beat'],['kemi.writes','Poem of the day','Original sound'],['sam.fit','5 minute workout','Trending beat'],['ada.eats','Jollof secrets','Afrobeats']];
+const RL=[];
 V.reels=()=>`<div class='rtabs'>${['For you','Following','Friends','Trending'].map((c,i)=>`<span class='sc${i?'':' on'}' onclick='[...this.parentElement.children].forEach(x=>x.classList.toggle("on",x==this))'>${c}</span>`).join('')}</div><div class='rf'>${RL.map(([u,c,s],i)=>`<div class='rl' style='background:${g(i)}'><div class='rail'><div onclick='sv(this)'>${ic('heart',22)}</div><div onclick='openS("ReelComments")'>${ic('comment',22)}</div><div onclick='shareSheet("${c}")'>${ic('share',22)}</div><div onclick='sv(this)'>${ic('mark',22)}</div><div onclick='sv(this)'>${ic('vol',22)}</div></div><div class='cap2'><b onclick='person("${PP[i%6]}")'>@${u}</b> <span class='sc' style='margin:0 0 0 6px;padding:3px 10px' onclick='fl(this)'>Follow</span><p>${c}</p><small>${ic('music',12)} ${s}</small></div></div>`).join('')}</div>`;
 function shareSheet(t){openS('ShareTo',0,t)}
 /* search across the whole app */
-const DS={People:PP.map(n=>[n,'@'+n.toLowerCase(),`person("${n}")`]),Posts:[['Golden hour at the market','Ada \u00b7 #photography','openS("PostCard")'],['Shipped my first app','Tobi \u00b7 #buildinpublic','openS("PostCard")']],Reels:RL.map(r=>[r[1],'@'+r[0],'openS("ReelsFeed")']),Groups:[['Study Group','340 members','chatOpen("Study Group",1)'],['Builders Club','4.8K members','toast("Group preview")'],['Campus Life','12K members','toast("Group preview")']],Music:[['Night Drive','Artist One','openS("TrackDetails")'],['Lagos Lights','Artist Two','openS("TrackDetails")']],Creators:[['Zee','Dancer','CURC="Zee";openS("CreatorProfile")'],['Kemi','Writer','CURC="Kemi";openS("CreatorProfile")']],Live:[['Dance practice','Zee \u00b7 2.1K watching','openS("LiveViewer")']]};
+const DS={People:[],Posts:[],Reels:[],Groups:[],Music:[],Creators:[],Live:[]};
 V.search=()=>{setTimeout(sR);return `<div class='inp' style='margin:0 0 10px'><input id='sqi' placeholder='Search people, posts, reels, music, groups' value='${esc(SQ)}' oninput='SQ=this.value;sR()'></div><div class='chips'>${['All',...Object.keys(DS)].map(c=>`<span class='sc${c==SC?' on':''}' onclick='SC="${c}";openS("UniversalSearch")'>${c}</span>`).join('')}</div><div id='sres'></div>`};
-function sR(){const e=$('sres');if(!e)return;const q=SQ.trim().toLowerCase();if(!q){e.innerHTML=`<b>Suggested</b><div>${['#BuildInPublic','#CampusLife','Zee','Night Drive'].map(t=>`<span class='sc' onclick='srch("${t}")'>${t}</span>`).join('')}</div>`;return}
+function sR(){const e=$('sres');if(!e)return;const q=SQ.trim().toLowerCase();if(!q){e.innerHTML=`<div class='glass card' style='text-align:center'>Search for people, posts, reels, music, groups, or live content.</div>`;return}
 let h='',n=0;(SC=='All'?Object.keys(DS):[SC]).forEach(c=>{const r=DS[c].filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(q.replace('#','')));if(r.length){n+=r.length;h+=`<b style='display:block;margin-top:10px'>${c}</b>`+r.map(x=>`<div class='glass row' style='cursor:pointer' onclick='${x[2]}'><div class='m'><b>${x[0]}</b><small>${x[1]}</small></div></div>`).join('')}});e.innerHTML=n?h:`<div class='glass card' style='text-align:center'>No results for ${esc(q)}</div>`}
 function srch(v){SQ=v;openS('UniversalSearch')}
 /* calls: history is generated by real calls */
@@ -764,7 +765,7 @@ const MODS_ADMIN_NOTE=1;
 buildNav();badges();
 boot();
 function vote(el,p){const par=el.parentElement;[...par.children].forEach((c,i)=>{c.querySelector('i').style.width=(i?100-p:p)+'%';c.style.pointerEvents='none'});el.querySelector('i').style.width=p+'%'}
-function thread(n){setTimeout(()=>{if(CBG>=0&&WP[CBG])main.style.background='linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url('+WP[CBG].f+') center/cover'});main.innerHTML=`<h2 style='display:flex;align-items:center;gap:8px'><span onclick="go('chat')" style='cursor:pointer;display:flex'>${ic('back',22)}</span>${n}</h2><div class="bub th">See you at 7? 😄</div><div class="bub me">Yes! Bringing snacks 🍿</div><div id="msgs"></div><div class="inp"><input id="mi" placeholder="Message…"><button class="btn" onclick="send()">Send</button></div>`}
+function thread(n){main.innerHTML=`<h2 style='display:flex;align-items:center;gap:8px'><span onclick="go('chat')" style='cursor:pointer;display:flex'>${ic('back',22)}</span>${esc(n)}</h2><div class='glass card' style='text-align:center'>No messages yet.</div>`}
 function send(){const v=mi.value.trim();if(!v)return;msgs.insertAdjacentHTML('beforeend',`<div class="bub me"></div>`);msgs.lastChild.textContent=v;mi.value=''}
 function go(k){clearInterval(TM);main.style.background='';document.querySelectorAll('.ni').forEach(b=>b.classList.toggle('act',b.dataset.k===k));main.innerHTML=V[k]();main.scrollTop=0;tog(false)}
 
@@ -779,27 +780,15 @@ function fsShow(h){$('fs').innerHTML=h;$('fs').style.display='flex'}
 function fsHide(){const e=$('fs');if(e){e.style.display='none';e.innerHTML=''}}
 const fnum=n=>n>=1000?(n/1000).toFixed(1).replace('.0','')+'K':n;
 const lkf=t=>esc(t).replace(/(#\w+)/g,`<span class='tag' onclick='tagSearch("$1")'>$1</span>`).replace(/(@\w+)/g,`<span class='tag' onclick='person("$1".slice(1))'>$1</span>`);
-const FOLLOWING=['Ada','Tobi','Kemi'],isF=n=>FOLL[n]===true||(FOLL[n]===undefined&&FOLLOWING.includes(n));
+const FOLLOWING=[],isF=n=>FOLL[n]===true;
 /* ---------- Home feed ---------- */
-const POSTS=[
-{id:1,by:'Ada',vf:1,tm:'2h',aud:'Public',tx:'Golden hour at the market with @Zee in Lekki #photography',m:{t:'img',r:'4/5',g:0},lk:212,cm:31,rp:12},
-{id:2,by:'Tobi',tm:'4h',aud:'Public',tx:'Shipped my first app this weekend! Here is everything I learned about launching fast, from picking the idea to the first ten users and the mistakes I made along the way. #buildinpublic',m:{t:'vid',r:'16/9',g:1,d:'0:42'},lk:540,cm:64,rp:40},
-{id:3,by:'Kemi',tm:'6h',aud:'Friends',tx:'Hot take: group chats are the real social networks. Agree?',poll:1,lk:342,cm:57,rp:8},
-{id:4,by:'Zee',vf:1,tm:'8h',aud:'Public',tx:'New dance practice dropping Friday #dance',m:{t:'img',r:'4/5',g:3,fail:1},lk:1200,cm:210,rp:95},
-{id:5,by:'Sam',tm:'1d',aud:'Public',tx:'Great read on building habits that last',link:{t:'How small habits compound',s:'habitsweekly.com'},lk:88,cm:9,rp:3},
-{id:6,by:'You',own:1,tm:'2d',aud:'Friends',tx:'Testing my own post controls.',lk:12,cm:2,rp:0},
-{id:7,by:'Lola',tm:'3d',aud:'Public',cw:'Contains loud music',tx:'Concert footage from last night',m:{t:'vid',r:'16/9',g:4,d:'1:12'},lk:76,cm:8,rp:2}];
+const POSTS=[];
 let FT='For you',FEEDST='ok',MS={},PL={},CWS={},CMT={},EXPD={};
 const FD={'For you':'A mix of people you follow and posts picked for you.','Following':'Only people you follow.','Friends':'Only your friends on Xtrend.','Trending':'Most engaged posts right now.'};
 const P=id=>POSTS.find(p=>p.id==id);
 function posts(){let a=POSTS.filter(p=>!p.hid);if(FT=='Following')a=a.filter(p=>p.own||isF(p.by));else if(FT=='Friends')a=a.filter(p=>p.own||FRIENDS.includes(p.by));else if(FT=='Trending')a=[...a].sort((x,y)=>(y.lk+y.cm*3+y.rp*4)-(x.lk+x.cm*3+x.rp*4)).slice(0,5);return a}
 /* story tray */
-const STORIES=[{by:'You',own:1,items:[]},
-{by:'Ada',items:[{t:'2h',type:'img',cap:'Golden hour at the market',g:0},{t:'1h',type:'text',cap:'Sunday reset',g:3}]},
-{by:'Tobi',items:[{t:'3h',type:'vid',cap:'Demo day highlights. Building in public all weekend long with the whole team, tap to see more of how it went.',g:1}]},
-{by:'Zee',items:[{t:'5h',type:'img',cap:'Rehearsal',g:2,fail:1}]},
-{by:'Kemi',items:[{t:'6h',type:'text',cap:'New poem tomorrow',g:4}]},
-{by:'LolaWithAVeryLongUsername',items:[{t:'8h',type:'img',cap:'Concert night',g:5}]}];
+const STORIES=[{by:'You',own:1,items:[]}];
 	const SEEN={};
 	const trayH=()=>`<div class='stories' role='list'>`+STORIES.map((s,i)=>{const n=s.items.length,seen=SEEN[s.by]||(!n&&!s.own);
 if(s.own)return `<div class='st' onclick='${n?`openStory(0)`:`openS("CreateStory")`}'><div class='ring${n?' new':' me'}'><i style='background:${g(0)}'></i><b class='add' onclick='event.stopPropagation();openS("CreateStory")'>${ic('plus',12)}</b></div><span>Your story</span></div>`;
@@ -926,7 +915,7 @@ function rAct(i,k){const r=RLS[i];r[k]=!r[k];rl();if(k=='sv')toastU(r.sv?'Saved'
 function rMore(i){const e=$('rmn'+i);if(e.innerHTML){e.innerHTML='';return}e.innerHTML=`<div class='mn rmm'><span onclick='openS("ReportPost",0,${i})'>Report</span><span onclick='toast("We will show fewer reels like this");RLS.splice(${i},1);rl()'>Not interested</span><span onclick='toast("Link copied")'>Copy link</span><span onclick='toast("Audio selected");openS("CreateReel")'>Use audio</span><span onclick='$("rmn${i}").innerHTML=""'>Close</span></div>`}
 S.ReelComments=i=>{i=+i||0;const k='r'+i;CMT[k]=CMT[k]||[{by:'Ada',t:'This is clean',lk:12},{by:'Tobi',t:'Drop the sound!',lk:4}];setTimeout(()=>{const e=$('cmx');if(e){e.innerHTML=CMT[k].map((c,j)=>`<div class='glass row'><div class='av' style='background:${g(PP.indexOf(c.by)+1)}'></div><div class='m'><b>${c.by}</b><small>${esc(c.t)}</small></div><span class='acts'><span class='${c.on?'on':''}' onclick='CMT["${k}"][${j}].on=!CMT["${k}"][${j}].on;S.ReelComments(${i})'>${ic('heart',16)} ${c.lk+(c.on?1:0)}</span></span></div>`).join('')}});return `<small style='color:var(--mut)'>${esc((RLS[i]||{cap:''}).cap).slice(0,70)}</small><div id='cmx'></div><div class='inp'><input id='rci' placeholder='Add a comment...'><button class='btn' onclick='const v=$("rci").value.trim();if(v){CMT["${k}"].push({by:"You",t:v,lk:0});RLS[${i}].cm++;S.ReelComments(${i})}'>Send</button></div>`};
 /* ---------- Authentication and onboarding ---------- */
-const DB={'demo@xtrend.app':'demo1234'};let OB={s:1,u:'',name:'',bio:'',ints:[],photo:-1,perm:{},foll:{},n:{msg:1,like:1,live:0}};
+const DB={};let OB={s:1,u:'',name:'',bio:'',ints:[],photo:-1,perm:{},foll:{},n:{msg:1,like:1,live:0}};
 const lgA=`<div style='text-align:center;margin-bottom:14px'><img class='lg' src='${LOGO}' style='width:72px'><h1 class='logo' style='font-size:26px;letter-spacing:6px;margin:6px 0 0'>XTREND</h1></div>`;
 const Af=(id,l,t,x='')=>`<div class='fld'><label for='${id}'>${l}</label><div class='pw'><input id='${id}' type='${t}' placeholder='${l}' autocomplete='off' ${x}>${t=='password'?`<span class='eye' onclick='pwT(this)' aria-label='Show or hide password'>${ic('eye',18)}</span>`:''}</div><small class='err' id='e-${id}'></small></div>`;
 const AB=(t,fn,id='')=>`<button class='btn' id='${id}' style='padding:13px;width:100%;margin-bottom:10px' onclick='${fn}'>${t}</button>`;
@@ -946,14 +935,13 @@ if(navigator.onLine===false)return $('sbn').textContent='You appear to be offlin
 busy('sub',1,'Creating account');
 if(SBL()){const em=v('sm');if(!em.includes('@')){busy('sub',0);$('sbn').textContent='Phone sign-up is not switched on yet. Please use your email address.';return}
 	AUTH.signup(em,$('sp').value,{username:v('su').toLowerCase(),display_name:v('sn')}).then(r=>{busy('sub',0);OB.name=v('sn');OB.u=v('su');if(r.session)auth('suok');else{$('sbn').style.color='var(--mut)';$('sbn').textContent='Account created. Email verification is disabled during development; you can log in now.'}}).catch(e=>{busy('sub',0);$('sbn').style.color='';$('sbn').textContent=/already|registered|exists/i.test(e.message)?'That email is already registered. Try logging in.':(e.offline?'You appear to be offline.':e.message||'We could not create your account right now.')});return}
-setTimeout(()=>{if(/fail/i.test(v('sm'))){busy('sub',0);$('sbn').textContent='We could not create your account right now. Please try again.';return}
-DB[v('sm').toLowerCase()]=$('sp').value;DB[v('su').toLowerCase()]=$('sp').value;OB.name=v('sn');OB.u=v('su');auth('suok')},1200)}
+setTimeout(()=>{busy('sub',0);$('sbn').textContent='Supabase is not configured. Account creation is unavailable.'},900)}
 function loGo(){const id=$('li').value.trim(),pw=$('lp').value;let bad=0;bad|=eS('li',id?'':'Enter your email, phone number or username');bad|=eS('lp',pw?'':'Enter your password');$('lbn').textContent='';if(bad)return;
 if(navigator.onLine===false)return $('lbn').textContent='You appear to be offline. Check your connection.';busy('lob',1,'Logging in');
 if(SBL()){AUTH.login(id,pw).then(()=>{busy('lob',0);enterLive()}).catch(e=>{busy('lob',0);$('lbn').textContent=e.offline?'You appear to be offline. Check your connection.':(e.status==401?'Incorrect email, username or password.':(e.message||'Could not log in. Try again.'))});return}
-setTimeout(()=>{busy('lob',0);if(DB[id.toLowerCase()]===pw)enter();else $('lbn').textContent='Incorrect email, phone number, username or password.'},900)}
+setTimeout(()=>{busy('lob',0);$('lbn').textContent='Supabase is not configured. Sign-in is unavailable until a backend session is available.'},900)}
 function pwT(e){const i=e.parentElement.querySelector('input');i.type=i.type=='password'?'text':'password'}
-function demoGo(n){const em={'Ada':'ada@demo.xtrend.app','Tobi':'tobi@demo.xtrend.app','Zee':'zee@demo.xtrend.app','Admin':'admin@demo.xtrend.app'}[n];if(!em)return;auth('login');$('li').value=em;$('lp').focus();$('lbn').style.color='var(--mut)';$('lbn').textContent='Demo email selected. Enter its password to sign in with Supabase Auth.'}
+function demoGo(){auth('login')}
 /* onboarding */
 const OBT=['Welcome','Username','Photo','Bio','Interests','Suggested accounts','Notifications','All set'],OPT=[3,4,5,6,7];
 const INT2=['Music','Sports','Art','Tech','Fashion','Gaming','Food','Travel','Dance','Writing'];
@@ -980,12 +968,12 @@ const F={
 welcome:`<div style='text-align:center;margin-bottom:10px'><img class='lg' src='${LOGO}' style='width:76px'><h1 class='logo' style='font-size:26px;letter-spacing:6px;margin:6px 0 4px'>XTREND</h1><h2 style='margin:0 0 6px'>Your people, your music, your stories.</h2><p style='color:var(--mut);font-size:13px'>Chat, share short videos, go live and support the creators you love, all in one place.</p></div>`+PV+AB('Create account','auth("signup")')+`<button class='fol on' style='padding:13px;width:100%' onclick='auth("login")'>Log in</button>`+AL('Explore public content','enter()')+`<p class='lk' style='font-size:11px'>By continuing you agree to the <u onclick='auth("terms")'>Terms of Service</u> and <u onclick='auth("privacy")'>Privacy Policy</u></p>`,
 signup:lgA+Af('sn','Full name','text')+Af('su','Username','text',`oninput='unCk(this)'`)+`<small id='uok' class='rq ok' style='margin:-6px 0 8px;display:block;min-height:14px'></small>`+Af('sm','Email or phone number','text')+Af('sp','Password','password',`oninput='pwCk(this.value);eS("sp","")'`)+`<div id='pwr' style='margin:-6px 0 8px;min-height:60px'></div>`+Af('sc','Confirm password','password',`oninput='eS("sc",this.value&&this.value!=$("sp").value?"Passwords do not match":"")'`)+`<div class='set'><div>I accept the Terms and Privacy Policy</div><label class='sw'><input type='checkbox' id='stc' onchange='eS("stc","")'><i></i></label></div><small class='err' id='e-stc'></small><small class='err' id='sbn' style='min-height:18px'></small><button class='btn' id='sub' data-t='Create account' style='padding:13px;width:100%;margin-bottom:10px' onclick='suGo2()'>Create account</button>`+AL('Already have an account? Log in','auth("login")'),
 suok:lgA+`<div class='glass card' style='text-align:center'>${ic('check',40)}<h2 style='margin:8px 0 2px'>Account created</h2><small style='color:var(--mut)'>Let us set up your profile.</small></div>`+AB('Continue','OB.s=1;onb(1)'),
-login:lgA+Af('li','Email, phone number or username','text')+Af('lp','Password','password')+`<div class='set'><div>Remember me</div><label class='sw'><input type='checkbox' checked><i></i></label></div><small class='err' id='lbn' style='min-height:18px'></small><button class='btn' id='lob' data-t='Log in' style='padding:13px;width:100%;margin-bottom:10px' onclick='loGo()'>Log in</button><button class='fol on' style='padding:13px;width:100%' onclick='auth("demo")'>Use a demo account</button><p class='lk' style='font-size:11px'>Demo: demo@xtrend.app / demo1234</p>`+AL('Forgot password?','auth("recover")')+AL('New here? Create account','auth("signup")'),
-demo:lgA+AP('Select a demo account')+['Ada','Tobi','Zee','Admin'].map((n,i)=>`<div class='glass row' style='cursor:pointer' onclick='demoGo("${n}")'><div class='av' style='background:${g(i)}'></div><div class='m'><b>${n}</b><small>Demo profile</small></div></div>`).join('')+AL('Back','auth("login")'),
+	login:lgA+Af('li','Email','email')+Af('lp','Password','password')+`<div class='set'><div>Remember me</div><label class='sw'><input type='checkbox' checked><i></i></label></div><small class='err' id='lbn' style='min-height:18px'></small><button class='btn' id='lob' data-t='Log in' style='padding:13px;width:100%;margin-bottom:10px' onclick='loGo()'>Log in</button>`+AL('Forgot password?','auth("recover")')+AL('New here? Create account','auth("signup")'),
+	demo:lgA+AP('Demo sign-in is disabled. Use your Supabase account.')+AB('Go to login','auth("login")'),
 demoload:lgA+`<div id='dl' class='glass card'>Starting...</div>`,
 recover:lgA+AP('Enter your email or username and we will send a recovery code.')+Af('ri','Email or username','text')+AB('Send recovery code','const v=$("ri").value.trim();if(eS("ri",v?"":"Enter your email or username"))return;if(SBL()){if(!v.includes("@")){eS("ri","Enter the email address on your account");return}AUTH.recover(v).then(()=>{toast("If that email has an account, a reset link is on its way");auth("login")}).catch(()=>toast("Could not send the email. Try again."));return}auth("rverify")')+AL('Back to login','auth("login")'),
 rverify:lgA+AP('Enter the 6-digit code we sent (demo: 654321).')+Af('rc','Recovery code','text')+AB('Verify','if(eS("rc",$("rc").value.trim()=="654321"?"":"That code is not correct. Try 654321."))return;auth("rreset")'),
-rreset:lgA+Af('rn','New password','password')+Af('rf','Confirm password','password')+AB('Reset password','const a=$("rn").value,b=$("rf").value;let x=0;x|=eS("rn",a.length>=8?"":"Use at least 8 characters");x|=eS("rf",a==b?"":"Passwords do not match");if(x)return;DB["demo@xtrend.app"]=a;auth("rresult")'),
+rreset:lgA+AP('Use the password-reset link sent to your verified email address.')+AB('Return to login','auth("login")'),
 rresult:lgA+`<div class='glass card' style='text-align:center'>${ic('check',36)}<h2 style='margin:8px 0 2px'>Password updated</h2><small style='color:var(--mut)'>You can log in now.</small></div>`+AB('Go to login','auth("login")'),
 terms:lgA+`<h3>Terms of Service</h3><p style='color:var(--mut);font-size:13px'>This is a demo. In the real app this page explains how you may use Xtrend, what you can post, and how accounts can be restricted.</p>`+AL('Back','auth("welcome")'),
 privacy:lgA+`<h3>Privacy Policy</h3><p style='color:var(--mut);font-size:13px'>This is a demo. In the real app this page explains what data Xtrend collects, how it is used, and how you can export or delete it.</p>`+AL('Back','auth("welcome")')};
@@ -1503,6 +1491,11 @@ const XDB={
 	  const x=(d&&((d.signedURLs&&d.signedURLs[0]&&d.signedURLs[0].signedURL)||d.signedURL))||'';
 	  return x?(x.startsWith('http')?x:SB.url+'/storage/v1'+x):'';
 	 },
+	 async loadProfiles(){
+  const rows=await this.rest('profiles?select=username,display_name&order=display_name.asc&limit=100');
+  PP.splice(0,...rows.map(r=>r.display_name||r.username).filter(Boolean));
+  DS.People.splice(0,...rows.map(r=>{const n=r.display_name||r.username,u=r.username||String(n).toLowerCase();return [n,'@'+u,`person(${JSON.stringify(n)})`]}));
+ },
 	 async loadFeed(){
 	  const rows=await this.rest('feed_posts?select=id,author_id,body,audience,created_at,author_username,author_display_name,author_avatar_url,anonymous_mode,anonymous_group_name,is_reel,media&status=eq.published&order=created_at.desc&limit=50');
 	  const ids=rows.map(x=>x.id);if(!ids.length){POSTS.splice(0);return}
