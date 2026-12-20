@@ -124,6 +124,11 @@ alter table storage.objects enable row level security;
 -- Views must execute with the caller's RLS policies rather than the view owner.
 alter view public.feed_posts set (security_invoker = true, security_barrier = true);
 
+drop policy if exists stories_visible_read on public.stories;
+create policy stories_visible_read
+on public.stories for select to public
+using ((select private.can_view_story(id)));
+
 drop policy if exists posts_visible_read on public.posts;
 create policy posts_visible_read
 on public.posts for select to public
