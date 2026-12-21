@@ -463,9 +463,9 @@ IncomingCall:()=>emptyH('No incoming call'),
 VoiceCall:()=>emptyH('Open a chat to start a call'),
 VideoCall:()=>emptyH('Open a chat to start a call'),
 CallHistory:()=>emptyH('No calls yet'),
-MusicHome:()=>emptyH('Nothing here yet','The music catalogue is not connected yet'),
-MusicSearch:()=>emptyH('Nothing here yet','The music catalogue is not connected yet'),
-TrackDetails:()=>emptyH('No track selected'),
+MusicHome:()=>msBar('')+`<div class='sec'>New releases</div>`+liveBox(skelRows(6),()=>spot({action:'newReleases',limit:20}).then(d=>d.albums),a=>a.map(albRow).join('')+SPATTR,'No new releases right now'),
+MusicSearch:q=>{q=typeof q=='string'?q:'';if(q)setTimeout(()=>msGo(q));return msBar(q)+`<div id='msr'>${q?skelRows(5):emptyH('Search for a song or artist')}</div>`},
+TrackDetails:id=>{if(SPA){SPA.pause();SPA=null}return typeof id=='string'&&id?liveBox(`<div class='glass card'><div class='skl' style='height:260px;margin-bottom:12px'></div><div class='skl' style='height:18px;width:60%;margin:0 auto 8px'></div><div class='skl' style='height:12px;width:40%;margin:0 auto'></div></div>`,()=>spot({action:'track',id}).then(d=>d.track),trkCard,'Track not found'):emptyH('No track selected')},
 ListenTogether:()=>emptyH('No listening session'),
 MusicRooms:()=>emptyH('No listening rooms yet'),
 CreatorProfile:()=>emptyH('Creator not found'),
@@ -840,11 +840,30 @@ async function ldRun(id){const e=$(id),f=LDF[id];if(!e||!f)return;
  if(!XDB.live()){e.innerHTML=emptyH(f.auth||'Sign in to see this.');return}
  e.innerHTML=f.skel;
  try{const a=await f.fetch(),x=$(id);if(!x)return;x.innerHTML=(a&&(Array.isArray(a)?a.length:1))?f.render(a):emptyH(f.empty)}
- catch(er){const x=$(id);if(x)x.innerHTML=emptyH('Could not load this right now.')+`<div style='text-align:center'><button class='btn' style='padding:10px 20px' onclick='ldRun("${id}")'>Retry</button></div>`}}
+ catch(er){const x=$(id);if(x)x.innerHTML=emptyH((er&&er.ui)||'Could not load this right now.')+`<div style='text-align:center'><button class='btn' style='padding:10px 20px' onclick='ldRun("${id}")'>Retry</button></div>`}}
 /* liveBox(skeleton, fetcher, render, emptyMessage): returns a placeholder that shows the skeleton while the backend call runs */
 function liveBox(skel,fetch,render,empty,auth){const id='ld'+(++LDN);LDF[id]={skel,fetch,render,empty,auth};setTimeout(()=>ldRun(id));return `<div id='${id}'>${skel}</div>`}
 async function rcount(path){const r=await fetch(SB.url+'/rest/v1/'+path,{method:'HEAD',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),Prefer:'count=exact'}});if(!r.ok)throw new Error('HTTP '+r.status);const c=(r.headers.get('content-range')||'').split('/')[1];return c&&c!=='*'?Number(c):0}
 const pname=p=>p&&(p.display_name||p.username)||'';
+/* ---------- Music: Spotify catalogue via the `spotify` Edge Function (client secret stays server-side) ---------- */
+async function spot(body){const r=await fetch(SB.url+'/functions/v1/spotify',{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'Content-Type':'application/json'},body:JSON.stringify(body)});let d={};try{d=await r.json()}catch(e){}
+ if(!r.ok){const e=new Error(d.error||'music_unavailable');e.ui=d.error==='music_not_configured'?'Music is not set up yet.':d.error==='rate_limited'?'Too many requests. Try again in a moment.':d.error==='sign_in_required'?'Sign in to use Music.':'Music is unavailable right now.';throw e}return d}
+const su=u=>/^https:\/\/[a-z0-9.-]+\//i.test(u||'')?encodeURI(u).replace(/'/g,'%27'):'';
+const mdur=ms=>{const t=Math.round((ms||0)/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const mcov=(u,n)=>su(u)?`<img src='${su(u)}' alt='' loading='lazy' style='width:${n}px;height:${n}px;border-radius:8px;object-fit:cover;flex:none'>`:`<div class='glass' style='width:${n}px;height:${n}px;border-radius:8px;flex:none'></div>`;
+const SPATTR=`<small style='display:block;text-align:center;color:var(--mut);margin:14px 0'>Music data from Spotify</small>`;
+const trkRow=t=>`<div class='glass row' onclick='openS("TrackDetails",0,${JSON.stringify(t.id)})'>${mcov(t.image,46)}<div class='m' style='min-width:0'><b>${esc(t.name)}</b><small>${esc((t.artists||[]).join(', '))} \u00b7 ${mdur(t.durationMs)}</small></div></div>`;
+const albRow=a=>`<div class='glass row'${su(a.url)?` onclick='window.open(${JSON.stringify(su(a.url))},"_blank","noopener")'`:''}>${mcov(a.image,46)}<div class='m' style='min-width:0'><b>${esc(a.name)}</b><small>${esc((a.artists||[]).join(', '))}${a.releaseDate?' \u00b7 '+esc(a.releaseDate):''}</small></div></div>`;
+let MT=null,SPA=null,MSN=0,MST=0;
+function spPrev(b,u){if(SPA){SPA.pause();const same=SPA._u===u;SPA=null;b.textContent='Play 30-second preview';if(same)return}
+ SPA=new Audio(u);SPA._u=u;SPA.onended=()=>{b.textContent='Play 30-second preview';SPA=null};SPA.play().then(()=>{b.textContent='Stop preview'}).catch(()=>{SPA=null;toast('Could not play the preview')})}
+function msGo(v){clearTimeout(MST);const r=$('msr');if(!r)return;v=(v||'').trim();
+ if(v.length<2){MSN++;r.innerHTML=emptyH('Search for a song or artist');return}
+ if(!XDB.live()){MSN++;r.innerHTML=emptyH('Sign in to use Music.');return}
+ const n=++MSN;r.innerHTML=skelRows(5);
+ MST=setTimeout(async()=>{try{const d=await spot({action:'search',q:v,limit:20});if(n!==MSN||!$('msr'))return;$('msr').innerHTML=d.tracks.length?d.tracks.map(trkRow).join('')+SPATTR:emptyH('No results found')}catch(e){if(n===MSN&&$('msr'))$('msr').innerHTML=emptyH(e.ui||'Music is unavailable right now.')}},400)}
+const msBar=q=>`<div class='inp' style='margin:0 0 12px'><input id='msq' placeholder='Search songs and artists' value='${esc(q||'').replace(/'/g,'&#39;')}' oninput='msGo(this.value)'${q?'':` onkeydown='if(event.key=="Enter"&&this.value.trim().length>1)openS("MusicSearch",0,this.value.trim())'`}></div>`;
+const trkCard=t=>{MT=t;const u=su(t.url),pv=su(t.previewUrl);return `<div class='glass card' style='text-align:center'>${su(t.image)?`<img src='${su(t.image)}' alt='' style='width:100%;max-width:300px;border-radius:14px;margin:0 auto 12px;display:block'>`:''}<h2 style='margin:4px 0'>${esc(t.name)}${t.explicit?' <small style="border:1px solid var(--bd);border-radius:4px;padding:0 4px">E</small>':''}</h2><div style='color:var(--mut)'>${esc((t.artists||[]).join(', '))}</div><small style='color:var(--mut)'>${esc(t.album||'')}${t.album?' \u00b7 ':''}${mdur(t.durationMs)}</small><div style='margin-top:14px;display:grid;gap:8px'>${pv?`<button class='btn' onclick='spPrev(this,${JSON.stringify(pv)})'>Play 30-second preview</button>`:`<small style='color:var(--mut)'>No preview is available for this track.</small>`}${u?`<button class='btn' onclick='window.open(${JSON.stringify(u)},"_blank","noopener")'>Open in Spotify</button>`:''}</div></div>`+SPATTR};
 const adminDash=()=>liveBox(skelStats(6),async()=>{const d=new Date();d.setHours(0,0,0,0);const w=new Date(Date.now()-7*864e5);const q=[['Users','profiles?select=id'],['New this week','profiles?select=id&created_at=gte.'+w.toISOString()],['Posts today','posts?select=id&created_at=gte.'+d.toISOString()],['Live now','rtc_sessions?select=id&status=eq.active&session_type=eq.live'],['Reports','post_reports?select=id']];const r=await Promise.allSettled(q.map(x=>rcount(x[1])));return q.map((x,i)=>[x[0],r[i].status=='fulfilled'?fnum(r[i].value):'\u2014'])},a=>st(a),'No data yet');
 async function stDel(id,b){try{await XDB.rest('stories?id=eq.'+encodeURIComponent(id)+'&owner_id=eq.'+encodeURIComponent(AUTH.uid()),'DELETE',undefined,'return=minimal');const r=b.closest('.row');if(r)r.remove();toast('Story deleted')}catch(e){toast(e.message||'Could not delete story')}}
 function feedR(){const e=$('feedx');if(!e)return;if(FEEDST=='loading'){e.innerHTML=skelH();return}
@@ -1684,7 +1703,7 @@ const _lt=S.ListenTogether;S.ListenTogether=function(a){if(!allow('musicRoom'))r
 const _mr=S.MusicRooms;S.MusicRooms=function(a){return _mr(a)+`<button class='btn' style='padding:12px;width:100%;margin-top:10px' onclick='gate("musicRoom",()=>openS("CreateRoom"))'>${ic('music',16)} Create a listening room ${allow('musicRoom')?'':ic('crown',14)}</button>`};
 S.CreateRoom=()=>fm([['Room name','text','e.g. Friday Afrobeats'],['Who can join','sel',['Public','Friends only','Invite only']],['Starting track','text','Search a song']],'Create room','Room created. Invite people to join.');
 const _td=S.TrackDetails;S.TrackDetails=function(a){return _td(a)+`<div class='glass card'><b>Share this track</b><small style='display:block;color:var(--mut);margin-bottom:8px'>Send it in a chat or a group ${allow('musicShare')?'':'(Premium)'}</small><button class='fol' onclick='gate("musicShare",()=>openS("ShareMusic"))'>${ic('share',14)} Share music ${allow('musicShare')?'':ic('crown',12)}</button></div>`};
-S.ShareMusic=()=>emptyH('No track selected to share');
+S.ShareMusic=()=>MT&&su(MT.url)?`<div class='glass card'><b>${esc(MT.name)}</b><small style='display:block;color:var(--mut);margin-bottom:10px'>${esc((MT.artists||[]).join(', '))}</small><button class='btn' onclick='navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify(su(MT.url))}).then(()=>toast("Link copied"),()=>toast("Could not copy the link"))'>Copy Spotify link</button></div>`:emptyH('No track selected to share');
 const _at=attach;attach=function(i){if(AK[i][1]=='Music Sharing'&&!allow('musicShare')){openS('Paywall',0,'musicShare');return}return _at(i)};
 /* gifts on creator screens and in the live viewer */
 const _cp=S.CreatorProfile;S.CreatorProfile=function(a){return _cp(a)+`<span class='sc' onclick='openS("GiftShop",0,"${CURC}")'>${ic('gift',14)} Send a gift</span>`};
