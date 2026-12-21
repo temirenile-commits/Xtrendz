@@ -27,7 +27,7 @@ main{flex:1;overflow-y:auto;padding:0 16px 24px;scroll-behavior:smooth}
 #icons::-webkit-scrollbar{display:none}
 .ni{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:9px;color:var(--mut);cursor:pointer;border:0;background:none;padding:6px 0;border-radius:14px;transition:.2s}
 .ni svg{width:22px;height:22px;fill:none;stroke:var(--tx);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:.2s}
-.ni:hover svg{stroke-width:2.1}.ni.act svg{stroke-width:2.5}
+.ni:hover svg{stroke-width:2.1}.ni.act svg{stroke-width:2.5}.ni.adm{background:var(--gl2,rgba(124,92,255,.18));outline:1px solid rgba(124,92,255,.55);margin:0 4px}.ni.adm svg{stroke:#a78bfa}
 .ni.act{color:var(--tx);font-weight:700;background:color-mix(in srgb,var(--mut) 18%,transparent)}
 .hint{font-size:9px;color:var(--mut);text-align:center}
 /* stories */
@@ -609,9 +609,14 @@ setup:lg+`<div class='av' style='width:84px;height:84px;margin:0 auto 12px;backg
 let on=false;try{on=!!localStorage.getItem('at_user')}catch(e){}a.innerHTML=(on?`<p class='lk' style='text-align:left;margin:0 0 10px' onclick='$("auth").style.display="none"'>Close</p>`:'')+F[s];a.style.display='flex';a.scrollTop=0}
 function enter(r){ROLE=r=='admin'?'admin':'user';try{if(XDB.live())localStorage.setItem('at_role',ROLE);else localStorage.removeItem('at_user')}catch(e){}buildNav();badges();$('auth').style.display='none';openS('HomeFeed');toast(XDB.live()?'Welcome to Xtrend':'Explore public content — sign in to interact')}
 function logout(){if(SBL())AUTH.logout();try{localStorage.removeItem('at_user')}catch(e){}auth('welcome')}
-async function enterLive(){let role='user';try{const me=await AUTH.rpc('my_profile');const r=Array.isArray(me)?me[0]:me;if(r&&r.role=='admin')role='admin';if(r&&r.username){OB.u=r.username;OB.name=r.display_name||''}}catch(e){}try{await Promise.all([XDB.loadProfiles(),XDB.loadRelationships(),XDB.loadMessageRequests()])}catch(e){}enter(role);API.syncEnt().catch(()=>{})}
+async function enterLive(){let role='user';
+ /* Role comes from the signed-in user's own user_roles rows (allowed by RLS policy roles_self_read). Any failure keeps the safe default 'user'.
+    This is only for showing the Admin nav item: every admin action is re-checked on the server. */
+ try{const rows=await XDB.rest('user_roles?select=role&user_id=eq.'+encodeURIComponent(AUTH.uid()));if(Array.isArray(rows)&&rows.some(r=>r&&r.role==='admin'))role='admin'}catch(e){}
+ try{const me=await XDB.rest('profiles?select=username,display_name&id=eq.'+encodeURIComponent(AUTH.uid()));const r=Array.isArray(me)?me[0]:me;if(r&&r.username){OB.u=r.username;OB.name=r.display_name||''}}catch(e){}
+ LIVE_ROLE=role;try{await Promise.all([XDB.loadProfiles(),XDB.loadRelationships(),XDB.loadMessageRequests()])}catch(e){}enter(role);API.syncEnt().catch(()=>{})}
 async function finishOnb(){if(SBL()){try{const uid=AUTH.uid();await AUTH.db('PATCH','profiles?id=eq.'+uid,{display_name:OB.name||undefined,bio:OB.bio||'',interests:OB.ints,onboarded:true,onboarding_step:8},'return=minimal');if(OB.u)await AUTH.db('PATCH','profiles?id=eq.'+uid,{username:OB.u.toLowerCase()},'return=minimal').catch(()=>{})}catch(e){toast('Could not save your profile yet. You can edit it later.')}}enter(ROLE_FOR_LIVE())}
-const ROLE_FOR_LIVE=()=>'user';
+let LIVE_ROLE='user';const ROLE_FOR_LIVE=()=>LIVE_ROLE;
 function boot(){const T=['Checking connection...','Checking local storage...','Checking session...','Loading preferences...','Checking app version...'];let ok=1,ses=0;try{localStorage.setItem('at_t','1');localStorage.removeItem('at_t');ses=!!localStorage.getItem('at_token')}catch(e){ok=0}
 T.forEach((t,i)=>setTimeout(()=>{const e=$('sinit');if(e)e.textContent=t},i*300));setTimeout(async()=>{if(ses&&SBL()){if(await AUTH.refresh())return enterLive();}auth('welcome')},1500)}
 /* ---------- Other screens ---------- */
@@ -658,7 +663,7 @@ V.hub=()=>`<h2>All screens</h2>`+MODS.map(([n,i,a],m)=>`<div class='glass card' 
 function hub(m){go('hub');const e=document.getElementById('m-'+m);if(e)e.scrollIntoView()}
 
 /* ===== Smart navigation layer ===== */
-let ROLE='user';try{ROLE=localStorage.getItem('at_role')||'user'}catch(e){}
+let ROLE='user'; /* never trust a cached role: it is recomputed from the server after every sign-in */
 const SEC=[
 {id:'home',l:'Home',i:'home',t:[['HomeFeed','Feed']],f:['Create','showCreate()']},
 {id:'search',l:'Search',i:'search',t:[['UniversalSearch','Search']]},
@@ -690,7 +695,7 @@ main.scrollTop=0;setAct(s);if(tab)fabUpd(s);else $('fab').style.display='none';b
 const scr=(k,i=0)=>openS(k,i>0,i);
 function setAct(s){document.querySelectorAll('.ni').forEach(b=>b.classList.toggle('act',+b.dataset.s==s))}
 function fabUpd(s){const f=SEC[s].f,e=$('fab');if(!f){e.style.display='none';return}e.style.display='';e.textContent=f[0];FABF=f[1]}
-function buildNav(){$('icons').innerHTML=SEC.map((x,i)=>x.adm&&ROLE!='admin'?'':`<button class='ni' data-s='${i}' title='${x.l}'>${ic(x.i,22)}${x.l}<i class='nb' id='nb-${x.id}'></i></button>`).join('');document.querySelectorAll('.ni').forEach(b=>b.onclick=()=>{const x=SEC[+b.dataset.s];openS(LAST[x.id]||x.t[0][0])})}
+function buildNav(){const ord=SEC.map((x,i)=>i).filter(i=>!SEC[i].adm||ROLE=='admin').sort((a,b)=>(SEC[b].adm?1:0)-(SEC[a].adm?1:0));$('icons').innerHTML=ord.map(i=>{const x=SEC[i];return `<button class='ni${x.adm?' adm':''}' data-s='${i}' title='${x.adm?'Super admin':x.l}'>${ic(x.i,22)}${x.l}<i class='nb' id='nb-${x.id}'></i></button>`}).join('');document.querySelectorAll('.ni').forEach(b=>b.onclick=()=>{const x=SEC[+b.dataset.s];openS(LAST[x.id]||x.t[0][0])})}
 function badges(){const cu=IB.filter(c=>!c.a).reduce((a,c)=>a+c.u,0)+RQ.length,pu=REQS.length,n=NT.filter(x=>!x.r).length,set=(id,v)=>{const e=$(id);if(e){e.textContent=v||'';e.style.display=v?'flex':'none'}};set('nb-chats',cu);set('nb-people',pu);set('nb-alerts',n)}
 function netChip(){const e=$('net');if(e)e.classList.toggle('off',!!NET.off)}
 $('fab').onclick=()=>FABF&&Function(FABF)();
