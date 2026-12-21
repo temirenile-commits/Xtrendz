@@ -403,8 +403,9 @@ if(!q)toast(i<0?'Default theme':WP[i].l+' theme')}
 const CTH=[
  {l:'White',bg:'#ffffff',m:'l'},{l:'Cream',bg:'#fbf3e0',m:'l'},{l:'Yellow',bg:'#f7d84a',m:'l'},{l:'Orange',bg:'#f59e0b',m:'l'},
  {l:'Pink',bg:'#f9a8d4',m:'l'},{l:'Sky blue',bg:'#8fd3fe',m:'l'},{l:'Lavender',bg:'#ddd6fe',m:'l'},{l:'Mint',bg:'#bfe8cf',m:'l'},
- {l:'Green',bg:'#1f7a4d',m:'d'},{l:'Teal',bg:'#0f766e',m:'d'},{l:'Blue',bg:'#1d4ed8',m:'d'},{l:'Navy',bg:'#0b1f4a',m:'d'},
- {l:'Purple',bg:'#7e3ff2',m:'d'},{l:'Deep purple',bg:'#2a1058',m:'d'},{l:'Brown',bg:'#5b3a29',m:'d'},{l:'Red',bg:'#b91c1c',m:'d'},{l:'Grey',bg:'#374151',m:'d'}];
+ {l:'Green',bg:'#1f7a4d',m:'d'},{l:'Teal',bg:'#0f766e',m:'d'},{l:'Blue',bg:'#1d4ed8',m:'d'},{l:'Dark blue',bg:'#0b1f4a',m:'d'},
+ {l:'Purple',bg:'#7e3ff2',m:'d'},{l:'Dark purple',bg:'#2a1058',m:'d'},{l:'Brown',bg:'#5b3a29',m:'d'},{l:'Red',bg:'#b91c1c',m:'d'},{l:'Grey',bg:'#374151',m:'d'},
+ {l:'Dark red',bg:'#4c0b0f',m:'d'},{l:'Dark pink',bg:'#701a45',m:'d'},{l:'Dark yellow',bg:'#5c4a00',m:'d'}];
 let CTI=-1;
 const CTV=['--bg','--tx','--mut','--glass','--bd','--a','--b','--c','--on','--steel','--chrome'];
 function clrCT(){CTI=-1;try{localStorage.setItem('wc_ct',-1)}catch(e){}const r=document.documentElement;CTV.forEach(p=>r.style.removeProperty(p));document.querySelectorAll('.ctl').forEach(t=>t.classList.remove('on'))}
