@@ -393,13 +393,32 @@ sug.onclick=e=>{const s=e.target.dataset.s;if(!s)return;ta.value=ta.value.replac
 function postIt(){const v=ta.value.trim();if(!v)return toast('Write something first');go('home');const d=document.createElement('div');d.className='glass card';d.innerHTML='<div class="u"><div class="av" style="background:'+g(0)+'"></div><div><b>You</b><span>just now · '+document.getElementById('aud').value+'</span></div></div><p></p>';d.querySelector('p').innerHTML=esc(v).replace(/([#@]\w+)/g,'<span class="tag">$1</span>');main.querySelector('.tabs').after(d);ta.value='';cnt.textContent=280;closeC();toast('Posted')}
 UI.check='<path d="M5 12l5 5 9-10"/>';
 let WPI=-1;
-function setWP(i,q){WPI=i;const el=document.getElementById('wp'),r=document.documentElement;
+function setWP(i,q){WPI=i;clrCT();const el=document.getElementById('wp'),r=document.documentElement;
 try{localStorage.setItem('wc_wp',i)}catch(e){}
 if(i<0){el.style.opacity=0;document.body.classList.remove('wp');r.style.removeProperty('--steel');delete r.dataset.theme}
 else{const w=WP[i];r.dataset.theme='dark';r.style.setProperty('--steel',w.a);document.body.classList.add('wp');el.style.opacity=0;setTimeout(()=>{el.style.backgroundImage='url('+w.f+')';el.style.opacity=1},160)}
-document.querySelectorAll('.tile').forEach((t,k)=>t.classList.toggle('on',k===i+1));
+document.querySelectorAll('.tile:not(.ctl)').forEach((t,k)=>t.classList.toggle('on',k===i+1));
 if(!q)toast(i<0?'Default theme':WP[i].l+' theme')}
-const themeGrid=()=>`<div class='sec'>App theme</div><div class='tgrid'>`+[{l:'Default',t:''}].concat(WP).map((w,k)=>`<div class='tile${k==WPI+1?' on':''}' onclick='setWP(${k-1})' style='${w.t?'background-image:url('+w.t+')':''}'><i>${ic('check',14)}</i><span>${w.l}</span></div>`).join('')+`</div>`;
+/* ---------- Free colour themes: solid background colours, no payment needed ---------- */
+const CTH=[
+ {l:'White',bg:'#ffffff',m:'l'},{l:'Cream',bg:'#fbf3e0',m:'l'},{l:'Yellow',bg:'#f7d84a',m:'l'},{l:'Orange',bg:'#f59e0b',m:'l'},
+ {l:'Pink',bg:'#f9a8d4',m:'l'},{l:'Sky blue',bg:'#8fd3fe',m:'l'},{l:'Lavender',bg:'#ddd6fe',m:'l'},{l:'Mint',bg:'#bfe8cf',m:'l'},
+ {l:'Green',bg:'#1f7a4d',m:'d'},{l:'Teal',bg:'#0f766e',m:'d'},{l:'Blue',bg:'#1d4ed8',m:'d'},{l:'Navy',bg:'#0b1f4a',m:'d'},
+ {l:'Purple',bg:'#7e3ff2',m:'d'},{l:'Deep purple',bg:'#2a1058',m:'d'},{l:'Brown',bg:'#5b3a29',m:'d'},{l:'Red',bg:'#b91c1c',m:'d'},{l:'Grey',bg:'#374151',m:'d'}];
+let CTI=-1;
+const CTV=['--bg','--tx','--mut','--glass','--bd','--a','--b','--c','--on','--steel','--chrome'];
+function clrCT(){CTI=-1;try{localStorage.setItem('wc_ct',-1)}catch(e){}const r=document.documentElement;CTV.forEach(p=>r.style.removeProperty(p));document.querySelectorAll('.ctl').forEach(t=>t.classList.remove('on'))}
+function setCT(i,q){
+ setWP(-1,1);
+ if(i>=0&&CTH[i]){const c=CTH[i],r=document.documentElement,d=c.m=='d',v=d
+   ?{'--bg':c.bg,'--tx':'#f4f6f9','--mut':'rgba(244,246,249,.68)','--glass':'rgba(255,255,255,.12)','--bd':'rgba(255,255,255,.22)','--a':'#f4f6f9','--b':'#d5dbe5','--c':'#f4f6f9','--on':'#05070a','--steel':'#e3e9f3','--chrome':'linear-gradient(180deg,#f2f5fa 0%,#d3dae6 55%,#b7c2d2 100%)'}
+   :{'--bg':c.bg,'--tx':'#0a0c10','--mut':'rgba(10,12,16,.62)','--glass':'rgba(255,255,255,.55)','--bd':'rgba(0,0,0,.14)','--a':'#0a0c10','--b':'#454c58','--c':'#12151a','--on':'#ffffff','--steel':'#222a36','--chrome':'linear-gradient(180deg,#434c5a 0%,#222a36 55%,#171d27 100%)'};
+   CTI=i;try{localStorage.setItem('wc_ct',i)}catch(e){}
+   r.dataset.theme=d?'dark':'light';Object.keys(v).forEach(k=>r.style.setProperty(k,v[k]));
+   document.querySelectorAll('.ctl').forEach((t,k)=>t.classList.toggle('on',k===i+1));
+   if(!q)toast(c.l+' theme')}
+ else{document.querySelectorAll('.ctl').forEach((t,k)=>t.classList.toggle('on',k===0));if(!q)toast('Default theme')}}
+const themeGrid=()=>`<div class='sec'>Colour themes <span style='text-transform:none;letter-spacing:0;color:var(--tx);font-weight:600'>\u00b7 Free</span></div><div class='tgrid'>`+[{l:'Default',bg:'var(--glass)'}].concat(CTH).map((c,k)=>`<div class='tile ctl${(k?k-1==CTI:CTI<0&&WPI<0)?' on':''}' onclick='setCT(${k-1})' style='background:${c.bg}'><i>${ic('check',14)}</i><span>${c.l}</span></div>`).join('')+`</div><div class='sec'>App theme</div><div class='tgrid'>`+[{l:'Default',t:''}].concat(WP).map((w,k)=>`<div class='tile${k==WPI+1?' on':''}' onclick='setWP(${k-1})' style='${w.t?'background-image:url('+w.t+')':''}'><i>${ic('check',14)}</i><span>${w.l}</span></div>`).join('')+`</div>`;
 Object.assign(UI,{phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',vol:'<path d="M4 9v6h4l5 4V5L8 9zM17 8a5 5 0 0 1 0 8"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',play:'<path d="M7 4l13 8-13 8z"/>',wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>'});
 const PP=[];let CUR='',TM=0,CBG=-1;
 try{CBG=parseInt(localStorage.getItem('at_cbg'));if(isNaN(CBG))CBG=-1}catch(e){}
@@ -995,7 +1014,7 @@ privacy:lgA+`<h3>Privacy Policy</h3><p style='color:var(--mut);font-size:13px'>T
 let on=false;try{on=!!localStorage.getItem('at_user')}catch(e){}a.innerHTML=(on?`<p class='lk' style='text-align:left;margin:0 0 10px' onclick='$("auth").style.display="none"'>Close</p>`:'')+(F[s]||'');a.style.display='flex';a.scrollTop=0;if(s=='signup')$('pwr').innerHTML='';}
 
 document.querySelectorAll('.lgx').forEach(i=>i.src=LOGO);
-addEventListener('DOMContentLoaded',()=>{try{const sv=parseInt(localStorage.getItem('wc_wp'));if(sv>=0&&WP[sv])setWP(sv,1)}catch(e){}});
+addEventListener('DOMContentLoaded',()=>{try{const sv=parseInt(localStorage.getItem('wc_wp'));if(sv>=0&&WP[sv])setWP(sv,1);const ct=parseInt(localStorage.getItem('wc_ct'));if(ct>=0&&CTH[ct])setCT(ct,1)}catch(e){}});
 /* ================= LIVE STREAMING ================= */
 Object.assign(UI,{
 lvvol:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
@@ -1656,7 +1675,7 @@ S.SubscriptionPlans=()=>{const c=CURC,t=TIERS[c]||[];if(!t.length)return emptyH(
 /* gating wrappers: premium features ask for a pass */
 const _setWP=setWP;setWP=function(i,q){if(i>=0&&!q&&!allow('appearance')){openS('Paywall',0,'appearance');return}return _setWP(i,q)};
 const _setCB=setCB;setCB=function(k){if(k>=0&&!allow('appearance')){openS('Paywall',0,'appearance');return}return _setCB(k)};
-['AppearanceSettings','BackgroundGallery','ChatBackgrounds'].forEach(k=>{const o=S[k];S[k]=function(a){let h=o(a);if(!allow('appearance')){h=h.replace(/class='tile/g,"class='tile locked");h=`<div class='glass card pwb' onclick='openS("Paywall",0,"appearance")'>${ic('crown',18)} <b>Premium</b> unlocks themes, wallpapers and chat backgrounds. <u>See passes</u></div>`+h}return h}});
+['AppearanceSettings','BackgroundGallery','ChatBackgrounds'].forEach(k=>{const o=S[k];S[k]=function(a){let h=o(a);if(!allow('appearance')){h=h.replace(/class='tile(?! ctl)/g,"class='tile locked");h=`<div class='glass card pwb' onclick='openS("Paywall",0,"appearance")'>${ic('crown',18)} <b>Premium</b> unlocks wallpapers and chat backgrounds. Colour themes are free. <u>See passes</u></div>`+h}return h}});
 const _dv=deliver;deliver=function(x){if(NET.off&&NET.local&&!allow('offlineDm')){x.st='failed';tl();toast('Offline messaging needs Xtrend Premium');return}return _dv(x)};
 const _nl=netLocal;netLocal=function(c){if(c&&!allow('offlineDm')){openS('Paywall',0,'offlineDm');return}_nl(c)};
 ['VoiceCall','VideoCall'].forEach(k=>{const o=S[k];S[k]=function(a){if(NET.off&&NET.local&&!allow('offlineCall'))return pwHtml('offlineCall');return o(a)}});
