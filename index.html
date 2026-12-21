@@ -851,7 +851,7 @@ async function spot(body){const r=await fetch(SB.url+'/functions/v1/spotify',{me
 const su=u=>/^https:\/\/[a-z0-9.-]+\//i.test(u||'')?encodeURI(u).replace(/'/g,'%27'):'';
 const mdur=ms=>{const t=Math.round((ms||0)/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const mcov=(u,n)=>su(u)?`<img src='${su(u)}' alt='' loading='lazy' style='width:${n}px;height:${n}px;border-radius:8px;object-fit:cover;flex:none'>`:`<div class='glass' style='width:${n}px;height:${n}px;border-radius:8px;flex:none'></div>`;
-const SPATTR=`<small style='display:block;text-align:center;color:var(--mut);margin:14px 0'>Music data from Spotify</small>`;
+const SPATTR=`<small style='display:block;text-align:center;color:var(--mut);margin:14px 0;font-size:10px;opacity:.7'>Powered by Spotify</small>`;
 const trkRow=t=>`<div class='glass row' onclick='openS("TrackDetails",0,${JSON.stringify(t.id)})'>${mcov(t.image,46)}<div class='m' style='min-width:0'><b>${esc(t.name)}</b><small>${esc((t.artists||[]).join(', '))} \u00b7 ${mdur(t.durationMs)}</small></div></div>`;
 const albRow=a=>`<div class='glass row'${su(a.url)?` onclick='window.open(${JSON.stringify(su(a.url))},"_blank","noopener")'`:''}>${mcov(a.image,46)}<div class='m' style='min-width:0'><b>${esc(a.name)}</b><small>${esc((a.artists||[]).join(', '))}${a.releaseDate?' \u00b7 '+esc(a.releaseDate):''}</small></div></div>`;
 let MT=null,SPA=null,MSN=0,MST=0;
