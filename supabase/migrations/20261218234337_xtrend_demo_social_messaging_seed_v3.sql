@@ -1,0 +1,3 @@
+-- Placeholder. This version seeded demo accounts' follows, chats, posts and live rows.
+-- It is already applied to the live database and is demo data only, so it is not replayed here.
+-- The exact SQL is stored in supabase_migrations.schema_migrations under this version.

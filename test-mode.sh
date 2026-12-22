@@ -6,6 +6,12 @@ sed -i 's/await AGORA_CLIENT\.publish(tracks);/if(AGORA_SESSION.session_type==="
 grep -q 'f=="goLive"' index.html
 grep -q 'setClientRole("host")' index.html
 
+# The /config and /me/entitlements routes were never built. Stop requesting them.
+sed -i "s|loadConfig(){return apiLive()?http('GET','/config'):Promise.resolve(null)}|loadConfig(){return Promise.resolve(null)}|" index.html
+sed -i "s|async syncEnt(){if(!apiLive())return null;|async syncEnt(){return null;|" index.html
+grep -q 'loadConfig(){return Promise.resolve(null)}' index.html
+grep -q 'async syncEnt(){return null;' index.html
+
 # Calls: the database already notifies the other person, and rejects this duplicate insert.
 sed -i "/await XDB\.rest('notifications','POST',{recipient_id:target\.id/d" index.html
 # Add friend button on profiles (code in friends.js).
@@ -13,3 +19,7 @@ sed -i "s/<span class='sc' onclick='chatOpen(\${qid(name)})'>Message<\/span>/<sp
 echo '<script src="friends.js"></script>' >> index.html
 grep -q 'addFriend(\${qid(name)})' index.html
 if grep -q "rest('notifications','POST',{recipient_id:target" index.html; then exit 1; fi
+# Live messages, friend buttons and message requests.
+echo '<script src="social.js"></script>' >> index.html
+echo '<script src="extras.js"></script>' >> index.html
+echo '<script src="fixes.js"></script>' >> index.html
