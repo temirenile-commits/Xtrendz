@@ -15,3 +15,4 @@ grep -q 'addFriend(\${qid(name)})' index.html
 if grep -q "rest('notifications','POST',{recipient_id:target" index.html; then exit 1; fi
 # Live messages, friend buttons and message requests.
 echo '<script src="social.js"></script>' >> index.html
+echo '<script src="extras.js"></script>' >> index.html
