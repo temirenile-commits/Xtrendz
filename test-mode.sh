@@ -19,6 +19,9 @@ sed -i "s/<span class='sc' onclick='chatOpen(\${qid(name)})'>Message<\/span>/<sp
 echo '<script src="friends.js"></script>' >> index.html
 grep -q 'addFriend(\${qid(name)})' index.html
 if grep -q "rest('notifications','POST',{recipient_id:target" index.html; then exit 1; fi
+# Lists: clear the old entries before adding new ones, so chats and alerts are not repeated on each refresh.
+sed -i -E 's/\b(PP|People|RQ|POSTS|NT|IB)\.splice\(0,\.\.\./\1.splice(0,\1.length,.../g' index.html
+grep -q 'IB\.splice(0,IB\.length,\.\.\.next)' index.html
 # Live messages, friend buttons and message requests.
 echo '<script src="social.js"></script>' >> index.html
 echo '<script src="extras.js"></script>' >> index.html
