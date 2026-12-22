@@ -1,4 +1,4 @@
--- NOT YET APPLIED. Requires owner approval.
+-- APPLIED to the live database on 2026-12-22 with owner approval (name: fix_request_policy_recursion).
 -- Both insert policies queried their own table, which Postgres rejects as infinite recursion.
 -- The reverse-pending check they attempted is already done by the restrictive *_no_reverse_pending policies.
 -- The message request policy also read profile_settings, which senders cannot see for other users.
