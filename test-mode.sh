@@ -23,3 +23,5 @@ if grep -q "rest('notifications','POST',{recipient_id:target" index.html; then e
 echo '<script src="social.js"></script>' >> index.html
 echo '<script src="extras.js"></script>' >> index.html
 echo '<script src="fixes.js"></script>' >> index.html
+# Profile photo upload and display.
+echo '<script src="avatar.js"></script>' >> index.html
