@@ -1,4 +1,4 @@
--- NOT YET APPLIED. Requires owner approval.
+-- APPLIED to the live database on 2026-12-22 with owner approval (name: live_alerts_presence_rerequest).
 
 -- 1. Tell followers when someone goes live.
 create or replace function private.notify_followers_live() returns trigger
