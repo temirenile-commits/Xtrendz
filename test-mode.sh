@@ -5,3 +5,11 @@ sed -i 's/allow=f=>!CFG\.gates\[f\]||isPrem();/allow=f=>f=="goLive"||f=="appeara
 sed -i 's/await AGORA_CLIENT\.publish(tracks);/if(AGORA_SESSION.session_type==="live")await AGORA_CLIENT.setClientRole("host");await AGORA_CLIENT.publish(tracks);/' index.html
 grep -q 'f=="goLive"' index.html
 grep -q 'setClientRole("host")' index.html
+
+# Calls: the database already notifies the other person, and rejects this duplicate insert.
+sed -i "/await XDB\.rest('notifications','POST',{recipient_id:target\.id/d" index.html
+# Add friend button on profiles (code in friends.js).
+sed -i "s/<span class='sc' onclick='chatOpen(\${qid(name)})'>Message<\/span>/<span class='sc' onclick='addFriend(\${qid(name)})'>Add friend<\/span>&/" index.html
+echo '<script src="friends.js"></script>' >> index.html
+grep -q 'addFriend(\${qid(name)})' index.html
+if grep -q "rest('notifications','POST',{recipient_id:target" index.html; then exit 1; fi
