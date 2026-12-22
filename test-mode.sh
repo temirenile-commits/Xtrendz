@@ -13,3 +13,5 @@ sed -i "s/<span class='sc' onclick='chatOpen(\${qid(name)})'>Message<\/span>/<sp
 echo '<script src="friends.js"></script>' >> index.html
 grep -q 'addFriend(\${qid(name)})' index.html
 if grep -q "rest('notifications','POST',{recipient_id:target" index.html; then exit 1; fi
+# Live messages, friend buttons and message requests.
+echo '<script src="social.js"></script>' >> index.html
