@@ -1,4 +1,4 @@
 {
   "outputDirectory": ".",
-  "buildCommand": "sed -i 's/allow=f=>!CFG\\.gates\\[f\\]||isPrem();/allow=f=>f==\"goLive\"||f==\"appearance\"||!CFG.gates[f]||isPrem();/' index.html && grep -q 'f==\"goLive\"' index.html"
+  "buildCommand": "sh test-mode.sh"
 }
