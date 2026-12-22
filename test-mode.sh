@@ -25,3 +25,5 @@ echo '<script src="extras.js"></script>' >> index.html
 echo '<script src="fixes.js"></script>' >> index.html
 # Profile photo upload and display.
 echo '<script src="avatar.js"></script>' >> index.html
+# Grouped alerts and labelled call buttons.
+echo '<script src="comms.js"></script>' >> index.html
