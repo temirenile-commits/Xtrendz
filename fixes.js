@@ -61,8 +61,9 @@ setInterval(paint,1000);
 /* chat fills the screen, composer stays at the bottom */
 function fit(){
   if(CUR!=='PrivateChat')return;
+  grow();
   const head=document.querySelector('.chd');
-  let bar=document.querySelector('[placeholder="Message"]');
+  let bar=$('cIx');
   if(!head||!bar)return;
   while(bar.parentElement&&!bar.parentElement.contains(head))bar=bar.parentElement;
   const root=bar.parentElement,log=bar.previousElementSibling;
@@ -75,7 +76,61 @@ function fit(){
 setInterval(fit,500);
 window.visualViewport&&visualViewport.addEventListener('resize',fit);
 
-/* People > Requests: replace the false "after sign-in" card with real outgoing requests */
+/* message box grows with the text, then scrolls */
+const size=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'};
+function grow(){
+  let t=$('cIx');if(!t)return;
+  if(t.tagName==='INPUT'){
+    const a=document.createElement('textarea');
+    [...t.attributes].forEach(x=>{if(x.name!=='type'&&x.name!=='value')a.setAttribute(x.name,x.value)});
+    a.value=t.value;a.rows=1;
+    a.style.cssText+=';resize:none;max-height:120px;overflow-y:auto;font:inherit;color:inherit;background:transparent;border:0;outline:0;flex:1;min-width:0;width:100%';
+    a.addEventListener('input',()=>size(a));
+    a.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey)e.preventDefault()});
+    t.replaceWith(a);t=a;
+  }
+  size(t);
+}
+
+/* private files need a signed link */
+const open=XDB.mediaUrl.bind(XDB),links={};
+XDB.mediaUrl=async m=>{
+  if(!m||m.visibility!=='private')return open(m);
+  const key=m.bucket_id+'/'+m.object_path.split('/').map(encodeURIComponent).join('/'),old=links[key];
+  if(old&&Date.now()-old.at<3000000)return old.url;
+  const r=await fetch(SB.url+'/storage/v1/object/sign/'+key,{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'Content-Type':'application/json'},body:'{"expiresIn":3600}'});
+  const d=await r.json();
+  if(!r.ok||!d.signedURL)throw new Error('Media access was denied');
+  links[key]={at:Date.now(),url:SB.url+'/storage/v1'+d.signedURL};
+  return links[key].url;
+};
+
+/* show pictures, video, audio and files; fold long messages */
+const bubble=window.bub,more={},id=x=>x.dbid||x.m;
+window.xtMore=(i,n)=>{const k=id(CV[CN][i]);more[k]=n?(more[k]||1)+1:1;const log=$('tlx'),y=log.scrollTop;tl();log.scrollTop=y};
+window.bub=(x,i)=>{
+  let h=bubble(x,i);if(x.del)return h;
+  if(x.a&&x.a[2]){
+    const u=esc(x.a[2]),name=String(x.a[1]),box="style='max-width:100%;max-height:320px;border-radius:12px;display:block' onclick='event.stopPropagation()'";
+    const media=/\.(png|jpe?g|gif|webp)$/i.test(name)?`<a href='${u}' target='_blank' onclick='event.stopPropagation()'><img src='${u}' alt='Photo' style='max-width:100%;max-height:320px;border-radius:12px;display:block'></a>`
+      :x.kind==='audio'||/\.(mp3|m4a|ogg|wav)$/i.test(name)?`<audio controls preload='metadata' src='${u}' ${box}></audio>`
+      :/\.(mp4|webm|mov)$/i.test(name)?`<video controls playsinline preload='metadata' src='${u}' ${box}></video>`
+      :`<a href='${u}' target='_blank' style='color:inherit' onclick='event.stopPropagation()'>${ic('share',18)} ${name}</a>`;
+    const old=x.v?`${ic('play',16)} Voice \u00b7 ${x.v}`:`${ic(x.a[0],18)} ${name}`;
+    return h.replace(old,()=>media);
+  }
+  const text=Array.from(x.m||'');
+  if(!x.v&&!x.pd&&!x.a&&text.length>400){
+    const n=more[id(x)]||1,link=(label,v)=>` <u onclick='event.stopPropagation();xtMore(${i},${v})'>${label}</u>`;
+    const cut=n*400<text.length?esc(text.slice(0,n*400).join(''))+'…'+link('See more',1):esc(x.m);
+    h=h.replace(esc(x.m),()=>cut+(n>1?link('See less',0):''));
+  }
+  return h;
+};
+
+/* People > Requests: one card per outgoing request */
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+const title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 async function outgoing(){
   const uid=XDB.live()&&AUTH.uid();if(!uid)return;
   const card=[...document.querySelectorAll('.card:not([data-out])')].find(e=>e.textContent.trim().startsWith('Outgoing requests are shown after sign-in'));
@@ -85,23 +140,46 @@ async function outgoing(){
     const rows=await XDB.rest('friend_requests?select=id,recipient_id,status&sender_id=eq.'+uid+'&limit=50');
     const ids=[...new Set(rows.map(r=>r.recipient_id))];
     const people=ids.length?await XDB.rest('profiles?select=id,username,display_name&id=in.('+ids.join(',')+')'):[];
-    card.textContent=rows.length?'':'No outgoing requests';
+    if(!rows.length){card.textContent='No outgoing requests';return}
+    card.textContent='';card.className='';card.dataset.out=1;
     rows.forEach(r=>{
-      const p=people.find(x=>x.id===r.recipient_id)||{},line=document.createElement('p'),label=document.createElement('span');
-      label.textContent=(p.display_name||p.username||'Unknown person')+(p.username?' @'+p.username:'')+' · '+r.status+' ';
-      line.appendChild(label);
+      const p=people.find(x=>x.id===r.recipient_id)||{},row=el('div','glass row'),m=el('div','m'),info=el('small','','@'+(p.username||'')+' · '+title(r.status));
+      m.append(el('b','',p.display_name||p.username||'Unknown person'),info);
+      row.append(el('div','av'),m);
       if(r.status==='pending'){
-        const b=document.createElement('span');b.className='sc';b.textContent='Cancel';
+        const b=el('span','sc','Cancel');
         b.onclick=async()=>{
           try{await XDB.rest('friend_requests?id=eq.'+r.id,'PATCH',{status:'cancelled',responded_at:new Date().toISOString()},'return=minimal');
-            delete card.dataset.out;card.textContent='Outgoing requests are shown after sign-in.';outgoing()}
+            info.textContent='@'+(p.username||'')+' · Cancelled';b.remove()}
           catch(e){toast(e.message||'Could not cancel')}
         };
-        line.appendChild(b);
+        row.appendChild(b);
       }
-      card.appendChild(line);
+      card.appendChild(row);
     });
   }catch(e){card.textContent='Could not load outgoing requests';console.warn(e)}
 }
 setInterval(outgoing,1000);
+
+/* Chats > Requests: a request to someone who is now a friend is no longer pending */
+let friends=new Set(),asked=0;
+async function statuses(){
+  if(CUR!=='MessageRequests'||RT!=='out'||!XDB.live())return;
+  if(Date.now()-asked>8000){
+    asked=Date.now();
+    const uid=AUTH.uid();
+    const rows=await XDB.rest('friend_requests?select=sender_id,recipient_id&status=eq.accepted&or=(sender_id.eq.'+uid+',recipient_id.eq.'+uid+')');
+    const ids=rows.map(r=>r.sender_id===uid?r.recipient_id:r.sender_id);
+    const people=ids.length?await XDB.rest('profiles?select=username,display_name&id=in.('+ids.join(',')+')'):[];
+    friends=new Set(people.map(p=>p.display_name||p.username));
+  }
+  document.querySelectorAll('#rqx .card').forEach(c=>{
+    const b=c.querySelector('b'),s=c.querySelector('small');
+    if(b&&s&&s.textContent==='Pending'&&friends.has(b.textContent))s.textContent='Accepted · you are now friends';
+  });
+}
+setInterval(()=>statuses().catch(e=>console.warn(e)),700);
+
+/* Find friends: add a picture slot that avatar.js fills in */
+setInterval(()=>document.querySelectorAll('#xtfind .row').forEach(r=>{if(!r.querySelector('.av'))r.prepend(el('div','av'))}),500);
 })();
