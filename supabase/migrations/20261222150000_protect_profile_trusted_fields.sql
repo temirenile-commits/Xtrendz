@@ -1,6 +1,6 @@
--- NOT YET APPLIED. Requires owner approval.
+-- APPLIED to the live database on 2026-12-22 with owner approval (name: protect_profile_trusted_fields).
 -- profiles_self_update lets a user update their own row, and "authenticated" holds UPDATE
--- on verified_at and account_status, so users can self-verify or lift their own suspension.
+-- on verified_at and account_status, so users could self-verify or lift their own suspension.
 -- A trigger is used (not a column revoke) so ordinary profile saves keep working.
 -- SECURITY DEFINER functions and the service role are not affected.
 
