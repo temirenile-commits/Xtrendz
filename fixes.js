@@ -57,4 +57,51 @@ async function presence(){
 }
 setInterval(presence,20000);setTimeout(presence,3000);
 setInterval(paint,1000);
+
+/* chat fills the screen, composer stays at the bottom */
+function fit(){
+  if(CUR!=='PrivateChat')return;
+  const head=document.querySelector('.chd');
+  let bar=document.querySelector('[placeholder="Message"]');
+  if(!head||!bar)return;
+  while(bar.parentElement&&!bar.parentElement.contains(head))bar=bar.parentElement;
+  const root=bar.parentElement,log=bar.previousElementSibling;
+  if(!root||!log||log.contains(head))return;
+  const view=window.visualViewport?visualViewport.height:innerHeight;
+  Object.assign(root.style,{display:'flex',flexDirection:'column',boxSizing:'border-box',height:Math.max(240,view-root.getBoundingClientRect().top)+'px'});
+  Object.assign(log.style,{flex:'1 1 0',minHeight:'0',height:'auto',maxHeight:'none',overflowY:'auto'});
+  bar.style.flex='none';
+}
+setInterval(fit,500);
+window.visualViewport&&visualViewport.addEventListener('resize',fit);
+
+/* People > Requests: replace the false "after sign-in" card with real outgoing requests */
+async function outgoing(){
+  const uid=XDB.live()&&AUTH.uid();if(!uid)return;
+  const card=[...document.querySelectorAll('.card:not([data-out])')].find(e=>e.textContent.trim().startsWith('Outgoing requests are shown after sign-in'));
+  if(!card)return;
+  card.dataset.out=1;
+  try{
+    const rows=await XDB.rest('friend_requests?select=id,recipient_id,status&sender_id=eq.'+uid+'&limit=50');
+    const ids=[...new Set(rows.map(r=>r.recipient_id))];
+    const people=ids.length?await XDB.rest('profiles?select=id,username,display_name&id=in.('+ids.join(',')+')'):[];
+    card.textContent=rows.length?'':'No outgoing requests';
+    rows.forEach(r=>{
+      const p=people.find(x=>x.id===r.recipient_id)||{},line=document.createElement('p'),label=document.createElement('span');
+      label.textContent=(p.display_name||p.username||'Unknown person')+(p.username?' @'+p.username:'')+' · '+r.status+' ';
+      line.appendChild(label);
+      if(r.status==='pending'){
+        const b=document.createElement('span');b.className='sc';b.textContent='Cancel';
+        b.onclick=async()=>{
+          try{await XDB.rest('friend_requests?id=eq.'+r.id,'PATCH',{status:'cancelled',responded_at:new Date().toISOString()},'return=minimal');
+            delete card.dataset.out;card.textContent='Outgoing requests are shown after sign-in.';outgoing()}
+          catch(e){toast(e.message||'Could not cancel')}
+        };
+        line.appendChild(b);
+      }
+      card.appendChild(line);
+    });
+  }catch(e){card.textContent='Could not load outgoing requests';console.warn(e)}
+}
+setInterval(outgoing,1000);
 })();
