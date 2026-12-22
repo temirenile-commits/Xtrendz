@@ -1526,8 +1526,8 @@ const XDB={
 	 },
 	 async loadProfiles(){
   const rows=await this.rest('profiles?select=id,username,display_name,bio,avatar_url,verified_at&order=display_name.asc&limit=100');
-  PP.splice(0,...rows.map(r=>r.display_name||r.username).filter(Boolean));
-  DS.People.splice(0,...rows.map(r=>{const n=r.display_name||r.username,u=r.username||String(n).toLowerCase();return [n,'@'+u,`person(${JSON.stringify(n)})`]}));
+  PP.splice(0,PP.length,...rows.map(r=>r.display_name||r.username).filter(Boolean));
+  DS.People.splice(0,People.length,...rows.map(r=>{const n=r.display_name||r.username,u=r.username||String(n).toLowerCase();return [n,'@'+u,`person(${JSON.stringify(n)})`]}));
   rows.forEach(r=>{PROFST[r.display_name||r.username]=r});
   return rows;
  },
@@ -1549,7 +1549,7 @@ const XDB={
   const uid=AUTH.uid();if(!uid)return [];
   MSGREQST='loading';
   const rows=await this.rest('message_requests?select=id,sender_id,recipient_id,initial_message,status,created_at,sender:profiles!message_requests_sender_id_fkey(username,display_name),recipient:profiles!message_requests_recipient_id_fkey(username,display_name)&or=(sender_id.eq.'+encodeURIComponent(uid)+',recipient_id.eq.'+encodeURIComponent(uid)+')&order=created_at.desc&limit=100');
-  RQ.splice(0,...rows.filter(r=>r.status==='pending'&&r.recipient_id===uid).map(r=>({id:r.id,sender_id:r.sender_id,n:(r.sender&&(r.sender.display_name||r.sender.username))||'Unknown person',m:r.initial_message||''})));
+  RQ.splice(0,RQ.length,...rows.filter(r=>r.status==='pending'&&r.recipient_id===uid).map(r=>({id:r.id,sender_id:r.sender_id,n:(r.sender&&(r.sender.display_name||r.sender.username))||'Unknown person',m:r.initial_message||''})));
   MSGREQST='ok';return rows;
  },
  async markNotification(id,read=true){const uid=AUTH.uid();if(!uid||!id)return;await this.rest('notifications?id=eq.'+encodeURIComponent(id)+'&recipient_id=eq.'+encodeURIComponent(uid),'PATCH',{read_at:read?new Date().toISOString():null},'return=minimal')},
@@ -1561,7 +1561,7 @@ const XDB={
 	  const comments=await this.rest('comments?select=post_id&post_id=in.'+'('+ids.join(',')+')&status=eq.published&limit=1000');
 	  const mine=AUTH.uid();
 	  const mapped=await Promise.all(rows.map(async r=>{const media=Array.isArray(r.media)?r.media:[];const first=media[0]||null;if(first){try{first.url=await this.mediaUrl(first)}catch(e){first.url=''}}const who=r.author_display_name||'Anonymous';return {id:r.id,dbid:r.id,by:who,username:r.author_username||'anonymous',avatar:r.author_avatar_url||'',own:r.author_id===mine,vf:0,tm:timeAgo(r.created_at),aud:String(r.audience||'public').replace(/^./,x=>x.toUpperCase()),tx:r.body||'',anonymous:r.anonymous_mode&&r.anonymous_mode!=='none',isReel:!!r.is_reel,media:first,m:first?{t:String(first.mime_type||'').startsWith('video/')?'vid':'img',r:String(first.mime_type||'').startsWith('video/')?'16/9':'4/5',g:0,url:first.url,d:'',media_id:first.media_id,bucket_id:first.bucket_id,object_path:first.object_path}:null,lk:likes.filter(x=>x.post_id===r.id).length,liked:likes.some(x=>x.post_id===r.id&&x.user_id===mine),cm:comments.filter(x=>x.post_id===r.id).length,rp:0}}));
-	  POSTS.splice(0,...mapped);
+	  POSTS.splice(0,POSTS.length,...mapped);
 	 },
  async toggleFollow(username,on){
   const uid=AUTH.uid();if(!uid)throw new Error('Sign in to follow people');
@@ -1587,7 +1587,7 @@ const XDB={
 	 const uid=AUTH.uid();if(!uid)return [];
  const rows=await this.rest('notifications?select=id,entity_id,notification_type,payload,created_at,read_at,actor:profiles!notifications_actor_id_fkey(username,display_name)&recipient_id=eq.'+encodeURIComponent(uid)+'&order=created_at.desc&limit=50');
  const map={like:['heart','Likes','PostCard'],comment:['comment','Comments','PostCard'],mention:['tag','Mentions','PostCard'],friend_request:['user','Friend requests','FriendRequests'],follow:['user','Followers','FriendsList'],message:['comment','Messages','ChatsInbox'],call:['phone','Calls','IncomingCall'],live:['live','Live','LiveViewer'],creator:['sparkle','Creators','Creators']};
- NT.splice(0,...rows.map(r=>{const a=r.actor||{},m=map[r.notification_type]||['bell','All','Notifications'],inv=r.notification_type==='call'&&r.payload?Object.assign({},r.payload,{session_id:r.entity_id}):null;return {i:m[0],c:m[1],go:m[2],inv,t:inv?`<b>${esc(a.display_name||a.username||'Someone')}</b> is calling`:`<b>${esc(a.display_name||a.username||'Someone')}</b> ${(r.payload&&r.payload.label)||r.notification_type}`,w:timeAgo(r.created_at),r:!!r.read_at,dbid:r.id}}));return rows;
+ NT.splice(0,NT.length,...rows.map(r=>{const a=r.actor||{},m=map[r.notification_type]||['bell','All','Notifications'],inv=r.notification_type==='call'&&r.payload?Object.assign({},r.payload,{session_id:r.entity_id}):null;return {i:m[0],c:m[1],go:m[2],inv,t:inv?`<b>${esc(a.display_name||a.username||'Someone')}</b> is calling`:`<b>${esc(a.display_name||a.username||'Someone')}</b> ${(r.payload&&r.payload.label)||r.notification_type}`,w:timeAgo(r.created_at),r:!!r.read_at,dbid:r.id}}));return rows;
 	},
 	 async loadConversations(){
   const uid=AUTH.uid();if(!uid)return [];
@@ -1599,7 +1599,7 @@ const XDB={
   const amap={};for(const a of aids){let url='';try{url=await this.mediaUrl({bucket_id:'message-attachments',object_path:a.storage_path,visibility:'private'})}catch(e){}amap[a.message_id]=Object.assign({},a,{url})}
   const next=[];Object.keys(CV).forEach(k=>delete CV[k]);
   cs.forEach(c=>{const members=ms.filter(m=>m.conversation_id===c.id),other=members.find(m=>m.user_id!==uid),pr=other&&other.profiles||{},name=c.conversation_type==='group'?(c.title||'Group'):(pr.display_name||pr.username||'Conversation'),arr=msgs.filter(m=>m.conversation_id===c.id).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));CV[name]=arr.map(m=>{const a=amap[m.id];return {m:a?a.file_name:m.body,me:m.sender_id===uid,tm:timeAgo(m.created_at),st:'read',v:m.kind==='audio'?(a?a.file_name:m.body):null,a:a?['share',a.file_name,a.url]:null,kind:m.kind}});const last=arr[arr.length-1],la=last&&amap[last.id];next.push({n:name,m:la?la.file_name:(last?last.body:''),t:last?timeAgo(last.created_at):'',u:0,k:c.conversation_type==='group'?'g':'f',on:false,dbid:c.id})});
-  IB.splice(0,...next);return cs;
+  IB.splice(0,IB.length,...next);return cs;
  },
  async ensureConversation(name,group=false){
 	  const uid=AUTH.uid();if(!uid)throw new Error('Sign in to send messages');
