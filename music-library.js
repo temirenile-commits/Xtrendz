@@ -52,5 +52,5 @@ S.TrackDetails=a=>td2(a)+(/^[A-Za-z0-9]{22}$/.test(a)?`<button class='btn' style
 const m=SEC.find(s=>s.id=='music');m.t.push(['MusicLibrary','Library']);OWN.music=((OWN.music||'')+' PlaylistDetails').trim();
 })();
 
-/* load stickers */
-document.head.appendChild(Object.assign(document.createElement('script'),{src:'stickers.js'}));
+/* load stickers and the immersive chat layout */
+['stickers.js','dm.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
