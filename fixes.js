@@ -30,11 +30,16 @@ setInterval(async()=>{
 
 /* only redraw the chat list when something in it changed */
 const list=window.ilist;
+/* never show a stored file name as the preview of a picture, sticker or recording */
+const kind=t=>/^sticker-\d+\.(webp|png)$/i.test(t)?'Sticker':/^voice-\d+\.\w+$/i.test(t)?'Voice message'
+  :/^[^\n]+\.(png|jpe?g|gif|webp|heic)$/i.test(t)?'Image':/^[^\n]+\.(mp4|mov|webm)$/i.test(t)?'Video'
+  :/^[^\n]+\.(mp3|m4a|ogg|wav|aac)$/i.test(t)?'Audio message':'';
 window.ilist=()=>{
   const e=$('il');if(!e)return;
   const sig=JSON.stringify([IBST,IF,IQ,IB,REQS,RQ]);
   if(e.firstChild&&e.dataset.sig===sig)return;
   list();e.dataset.sig=sig;
+  e.querySelectorAll('small').forEach(s=>{const label=kind(s.textContent.trim());if(label)s.textContent=label});
 };
 
 /* online and last seen (needs the presence migration) */
@@ -58,16 +63,24 @@ async function presence(){
 setInterval(presence,20000);setTimeout(presence,3000);
 setInterval(paint,1000);
 
-/* chat fills the screen, composer stays at the bottom */
+/* chat fills the screen, composer stays at the bottom; undone on every other page */
+let pinned=null;
+function unpin(){
+  if(!pinned)return;
+  Object.assign(pinned.style,{display:'',flexDirection:'',boxSizing:'',height:''});
+  pinned=null;
+}
 function fit(){
-  if(CUR!=='PrivateChat')return;
+  if(CUR!=='PrivateChat')return unpin();
   grow();
   const head=document.querySelector('.chd');
   let bar=$('cIx');
-  if(!head||!bar)return;
+  if(!head||!bar)return unpin();
   while(bar.parentElement&&!bar.parentElement.contains(head))bar=bar.parentElement;
   const root=bar.parentElement,log=bar.previousElementSibling;
   if(!root||!log||log.contains(head))return;
+  if(pinned!==root)unpin();
+  pinned=root;
   const view=window.visualViewport?visualViewport.height:innerHeight;
   Object.assign(root.style,{display:'flex',flexDirection:'column',boxSizing:'border-box',height:Math.max(240,view-root.getBoundingClientRect().top)+'px'});
   Object.assign(log.style,{flex:'1 1 0',minHeight:'0',height:'auto',maxHeight:'none',overflowY:'auto'});
@@ -75,6 +88,8 @@ function fit(){
 }
 setInterval(fit,500);
 window.visualViewport&&visualViewport.addEventListener('resize',fit);
+/* react as soon as the page changes, so the next screen is never squeezed */
+new MutationObserver(fit).observe($('main'),{childList:true});
 
 /* message box grows with the text, then scrolls */
 const size=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'};
