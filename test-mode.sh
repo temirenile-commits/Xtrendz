@@ -37,3 +37,5 @@ echo '<script src="media.js"></script>' >> index.html
 # Search, Trending tabs and the mention setting.
 echo '<script src="discovery.js"></script>' >> index.html
 echo '<script src="mention-setting.js"></script>' >> index.html
+# Wallet screens and nav button.
+echo '<script src="wallet.js"></script>' >> index.html
