@@ -34,3 +34,6 @@ echo '<script src="comms.js"></script>' >> index.html
 sed -i 's|POSTS\.splice(0,POSTS\.length,\.\.\.mapped);|if(window.xtLoadFeed)return window.xtLoadFeed();&|' index.html
 grep -q 'return window.xtLoadFeed();POSTS' index.html
 echo '<script src="media.js"></script>' >> index.html
+# Search, Trending tabs and the mention setting.
+echo '<script src="discovery.js"></script>' >> index.html
+echo '<script src="mention-setting.js"></script>' >> index.html
