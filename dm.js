@@ -19,5 +19,5 @@ setInterval(sync,300);
 sync();
 })();
 
-/* load stories */
-document.head.appendChild(Object.assign(document.createElement('script'),{src:'stories.js'}));
+/* load stories and their pictures */
+['stories.js','story-pictures.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
