@@ -39,3 +39,5 @@ echo '<script src="discovery.js"></script>' >> index.html
 echo '<script src="mention-setting.js"></script>' >> index.html
 # Wallet screens and nav button.
 echo '<script src="wallet.js"></script>' >> index.html
+# Real group creation and list.
+echo '<script src="groups.js"></script>' >> index.html
