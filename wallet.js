@@ -21,8 +21,9 @@ async function show(box,c){
   if(!c){
     bar.append(btn('Add money',()=>form(panel,[['a','Amount in naira']],'Continue to payment',async v=>{location.href=(await api({action:'deposit',amount:kobo(v.a)})).checkoutUrl}),!f.deposits),
       btn('Transfer',()=>{const k=key();form(panel,[['to','Recipient wallet address'],['a','Amount in naira'],['pin','6-digit PIN','password']],'Send',async v=>{done(await rpc('wallet_transfer',{p_to_address:v.to,p_amount:kobo(v.a),p_idempotency_key:k,p_pin:v.pin}));await ok('Sent')})},!f.transfers),
-      btn(s.has_pin?'Change PIN':'Set PIN',()=>form(panel,[...(s.has_pin?[['old','Current PIN','password']]:[]),['pin','New 6-digit PIN','password']],'Save PIN',async v=>{done(await rpc('wallet_set_pin',{p_pin:v.pin,p_current:v.old||null}));await ok('PIN saved')})));
+      btn(s.has_pin?'Change PIN':'Set up wallet',()=>form(panel,[...(s.has_pin?[['old','Current PIN','password']]:[]),['pin','New 6-digit PIN','password']],s.has_pin?'Save PIN':'Finish setup',async v=>{done(await rpc('wallet_set_pin',{p_pin:v.pin,p_current:v.old||null}));await ok('PIN saved')})));
   }
+  if(!c&&!s.has_pin){bar.lastChild.click();bar.before(Object.assign(document.createElement('p'),{textContent:'Set up your wallet: choose a 6-digit PIN below.'}))}
   if(!c||s.can_approve){
     bar.append(btn('Withdraw',async()=>{
       const banks=await rpc('wallet_bank_accounts',{p_community:c||null});panel.innerHTML='';
