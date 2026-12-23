@@ -7,15 +7,23 @@ css.textContent=`.xtstat{display:none!important}
 .xtby span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xtsv .txt{padding-bottom:28px}`;
 document.head.appendChild(css);
 
-/* ---- saves and shares come from the database ---- */
+/* ---- live numbers for the posts on screen, read from the database ---- */
 const counts={},asked={};
 async function fetchCounts(ids){
-  const need=[...new Set(ids)].filter(id=>id&&!(Date.now()-asked[id]<20000));
-  if(!need.length)return;
+  const need=[...new Set(ids)].filter(id=>id&&!(Date.now()-asked[id]<8000));
+  if(!need.length||document.hidden)return;
   need.forEach(id=>asked[id]=Date.now());
+  const list={p_ids:need},me=AUTH.uid();
   try{
-    const rows=await XDB.rest('rpc/post_engagement_counts','POST',{p_ids:need});
-    rows.forEach(r=>counts[r.post_id]={saves:Number(r.saves),shares:Number(r.shares)});
+    const [saved,views,reposts]=await Promise.all([
+      XDB.rest('rpc/post_engagement_counts','POST',list),
+      XDB.rest('rpc/post_view_counts','POST',list),
+      XDB.rest('post_reposts?select=post_id,user_id&post_id=in.('+need.join(',')+')&limit=1000')]);
+    need.forEach(id=>{
+      const s=saved.find(r=>r.post_id===id)||{},v=views.find(r=>r.post_id===id)||{},r=reposts.filter(x=>x.post_id===id),p=P(id);
+      counts[id]={saves:Number(s.saves||0),shares:Number(s.shares||0),views:Number(v.views||0),reposts:r.length};
+      if(p){p.views=counts[id].views;p.rpd=r.some(x=>x.user_id===me);p.rp=r.length-(p.rpd?1:0)}
+    });
     paint();
   }catch(e){console.warn(e)}
 }
@@ -30,12 +38,20 @@ window.sharePost=(id,...a)=>{
 const save=window.saveP;
 window.saveP=async(id,...a)=>{const out=await save(id,...a);if(XDB.live())refresh(String(id));return out};
 
-/* keep the icon, replace whatever number or label sits beside it */
-function setNum(el,n){
-  if(!el)return;
-  const text=fnum(n),icon=[...el.children].find(c=>c.matches('svg')||c.querySelector('svg'));
-  if(!icon||(el.dataset.n===text&&el.textContent.trim()===text))return;
-  el.dataset.n=text;el.replaceChildren(icon,document.createTextNode(' '+text));
+/* change only the number beside an icon, and only when it differs */
+function setNum(svg,n,row){
+  if(!svg)return;
+  const text=' '+fnum(n),box=svg.parentElement;
+  let node=null,span=null;
+  if(box!==row&&box.querySelectorAll('svg').length===1){
+    const walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+    for(let t=walk.nextNode();t;t=walk.nextNode())if(!t.parentElement.closest('svg')&&/\d/.test(t.nodeValue))node=t;
+  }
+  if(!node){
+    span=svg.nextElementSibling&&svg.nextElementSibling.classList.contains('xtn')?svg.nextElementSibling:null;
+    if(!span){span=document.createElement('span');span.className='xtn';svg.after(span)}
+    if(span.textContent!==text)span.textContent=text;
+  }else if(node.nodeValue.trim()!==text.trim())node.nodeValue=text;
 }
 const eyeSvg="<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8'><path d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/></svg>";
 
@@ -48,12 +64,11 @@ function paint(){
     const m=like.getAttribute('onclick').match(/[0-9a-f-]{36}/),p=m&&P(m[0]),row=like.closest('.acts')||like.parentElement;
     if(!p||!row)return;
     ids.push(p.id);
-    const kids=[...row.children],i=kids.findIndex(k=>k===like||k.contains(like));
-    const find=(fn,at)=>kids.find(k=>k.matches('[onclick*="'+fn+'("]')||k.querySelector('[onclick*="'+fn+'("]'))||kids[at];
-    setNum(kids[i-1],(p.rp||0)+(p.rpd?1:0));
-    setNum(kids[i+1],p.views||0);
-    const c=counts[p.id];
-    if(c){setNum(find('saveP',i+2),c.saves);setNum(find('sharePost',i+3),c.shares)}
+    const c=counts[p.id];if(!c)return;
+    const icons=[...row.querySelectorAll('svg')],h=icons.findIndex(s=>like.contains(s));
+    if(h<0)return;
+    setNum(icons[h-1],c.reposts,row);setNum(icons[h+1],c.views,row);
+    setNum(icons[h+2],c.saves,row);setNum(icons[h+3],c.shares,row);
   });
   /* reels: the buttons down the side */
   document.querySelectorAll('#rfx .rl[data-i]').forEach(card=>{
@@ -64,9 +79,11 @@ function paint(){
     let eye=side.querySelector('.xteye');
     if(!eye){eye=document.createElement('div');eye.className='ra xteye';eye.innerHTML='<div>'+eyeSvg+'</div><small></small>';side.insertBefore(eye,side.children[3]||null)}
     const label=(el,n)=>{if(el&&el.textContent!==fnum(n))el.textContent=fnum(n)};
-    label(eye.querySelector('small'),p.views||0);
-    const c=counts[p.id],items=[...side.querySelectorAll('.ra:not(.xteye)')];
-    if(c&&items[3]&&items[4]){label(items[3].querySelector('small'),c.shares);label(items[4].querySelector('small'),c.saves)}
+    const c=counts[p.id];if(!c)return;
+    label(eye.querySelector('small'),c.views);
+    const items=[...side.querySelectorAll('.ra:not(.xteye)')];
+    if(items[2])label(items[2].querySelector('small'),c.reposts);
+    if(items[3]&&items[4]){label(items[3].querySelector('small'),c.shares);label(items[4].querySelector('small'),c.saves)}
   });
   fetchCounts(ids);
 }
@@ -91,6 +108,6 @@ function creators(){
   }).catch(e=>{need.forEach(id=>wanted.delete(id));console.warn(e)});
 }
 
-new MutationObserver(()=>{paint();creators()}).observe(document.body,{childList:true,subtree:true});
-setInterval(paint,1500);
+/* a timer, not a page watcher, so our own changes can never set it off again */
+setInterval(()=>{paint();creators()},1000);
 })();

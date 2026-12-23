@@ -29,6 +29,7 @@ function hide(){
     if(link.test(e.getAttribute('onclick')||'')||gone.test(label))e.style.display='none';
   });
 }
-new MutationObserver(hide).observe(document.body,{childList:true,subtree:true});
+let due=0;
+new MutationObserver(()=>{if(!due)due=setTimeout(()=>{due=0;hide()},200)}).observe(document.body,{childList:true,subtree:true});
 hide();
 })();
