@@ -1,6 +1,6 @@
 /* Xtrendz groups: real creation and a real list, using the existing group conversations. */
 (()=>{
-if(!window.XDB)return;
+if(typeof XDB==='undefined')return;
 const get=p=>XDB.rest(p),inn=a=>'in.('+a.join(',')+')';
 const card=h=>"<div class='glass card'>"+h+"</div>";
 const mine=async()=>(await get('conversation_members?select=conversation_id&user_id=eq.'+AUTH.uid())).map(r=>r.conversation_id);
