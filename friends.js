@@ -7,5 +7,6 @@ async function addFriend(name){
     toast('Friend request sent');
   }catch(e){toast(e.message||'Could not send friend request')}
 }
-/* engage.js wraps media.js, so it loads after every other script */
-addEventListener('load',()=>{const s=document.createElement('script');s.src='engage.js';document.body.appendChild(s)});
+/* engage.js wraps media.js, so it loads after every other script; hub.js wraps engage.js */
+const xtScript=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onload=next;document.body.appendChild(s)};
+addEventListener('load',()=>xtScript('engage.js',()=>xtScript('hub.js')));
