@@ -17,3 +17,6 @@ new MutationObserver(sync).observe(document.getElementById('main'),{childList:tr
 setInterval(sync,300);
 sync();
 })();
+
+/* load stories */
+document.head.appendChild(Object.assign(document.createElement('script'),{src:'stories.js'}));
