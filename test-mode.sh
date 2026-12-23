@@ -30,3 +30,7 @@ echo '<script src="fixes.js"></script>' >> index.html
 echo '<script src="avatar.js"></script>' >> index.html
 # Grouped alerts and labelled call buttons.
 echo '<script src="comms.js"></script>' >> index.html
+# Post and Reel media, composer, Reels viewer and saved comments. Keep last.
+sed -i 's|POSTS\.splice(0,POSTS\.length,\.\.\.mapped);|if(window.xtLoadFeed)return window.xtLoadFeed();&|' index.html
+grep -q 'return window.xtLoadFeed();POSTS' index.html
+echo '<script src="media.js"></script>' >> index.html
