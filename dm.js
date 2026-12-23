@@ -4,7 +4,8 @@ const css=document.createElement('style');
 css.textContent=`
 body.xt-dm #app>header{display:none!important}
 body.xt-dm #main{display:flex;flex-direction:column;min-height:0}
-body.xt-dm .chd{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}`;
+body.xt-dm .chd{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}
+.xe [hidden]{display:none!important}`;
 document.head.appendChild(css);
 function sync(){
   const on=(CUR==='PrivateChat'||CUR==='GroupChat')&&!!document.querySelector('#main .chd');
