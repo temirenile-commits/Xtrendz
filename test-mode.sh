@@ -44,3 +44,5 @@ echo '<script src="wallet.js"></script>' >> index.html
 echo '<script src="groups.js"></script>' >> index.html
 # Shrink big photos and videos before they are uploaded.
 echo '<script src="compress.js"></script>' >> index.html
+# Ads while watching movies and between movies in the library.
+echo '<script src="movie-ads.js"></script>' >> index.html
