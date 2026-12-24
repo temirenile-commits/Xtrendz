@@ -6,9 +6,13 @@ body.xt-dm #app>header{display:none!important}
 body.xt-dm #main{display:flex;flex-direction:column;min-height:0}
 body.xt-dm .chd{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}
 .xe [hidden]{display:none!important}
-/* reel buttons: like, comment, save, share, repost, more (the avatar is the first item in the rail) */
-#rfx .rside .ra:nth-of-type(2){order:1}#rfx .rside .ra:nth-of-type(3){order:2}#rfx .rside .ra:nth-of-type(6){order:3}
-#rfx .rside .ra:nth-of-type(5){order:4}#rfx .rside .ra:nth-of-type(4){order:5}#rfx .rside .ra:nth-of-type(7){order:6}`;
+/* compact reel buttons */
+#rfx .rl .rside{gap:4px}
+#rfx .rl .rside .ra{gap:1px;margin:0;padding:0}
+#rfx .rl .rside .ra>div{width:36px;height:36px}
+#rfx .rl .rside .ra svg{width:19px;height:19px}
+#rfx .rl .rside .ra small{font-size:10px;line-height:11px;margin:0}
+#rfx .rl .rside .xr-disc{width:34px;height:34px;margin-top:2px}`;
 document.head.appendChild(css);
 function sync(){
   const on=(CUR==='PrivateChat'||CUR==='GroupChat')&&!!document.querySelector('#main .chd');
