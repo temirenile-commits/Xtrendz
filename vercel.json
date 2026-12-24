@@ -1,4 +1,4 @@
 {
   "outputDirectory": ".",
-  "buildCommand": "sh test-mode.sh"
+  "buildCommand": "sh test-mode.sh && echo '<script src=\"/admin/theme.js\"></script>' >> admin/index.html"
 }
