@@ -29,6 +29,9 @@ function fill(node,ad){
   node.onclick=e=>{e.stopPropagation();ad.open()};
 }
 
+/* live streams reuse the same card (news.js) */
+window.xtAd={offer,fill};
+
 /* "highest visibility": the most viewed share of reels. Later policies belong here. */
 async function measure(){
   if(!XDB.live()||busy||Date.now()-checked<60000)return;
