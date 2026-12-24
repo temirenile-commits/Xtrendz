@@ -46,3 +46,5 @@ echo '<script src="groups.js"></script>' >> index.html
 echo '<script src="compress.js"></script>' >> index.html
 # Ads while watching movies and between movies in the library.
 echo '<script src="movie-ads.js"></script>' >> index.html
+# Video cover pictures, movie previews, news search and swipeable categories.
+echo '<script src="polish.js"></script>' >> index.html
