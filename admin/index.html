@@ -1,113 +1,111 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Xtrend Admin</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xtrend Admin</title>
 <style>
 :root{--bg:#15132a;--pn:#1f1c3a;--ln:#34305a;--tx:#eeecfa;--mu:#a5a0c8;--ac:#9d8cff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
-header,nav,main{padding:10px 14px;max-width:900px;margin:auto}nav{display:flex;gap:6px;overflow-x:auto}
-button,input,textarea,select{font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:8px 12px}
-input,textarea,select{width:100%;margin:4px 0}button{cursor:pointer;white-space:nowrap}.on{background:var(--ac);color:var(--bg)}
-.card{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
-.mu{color:var(--mu)}.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}img{max-width:220px;background:#fff}
-</style></head><body><header><b>XTREND ADMIN</b> <span id="who" class="mu"></span></header><nav></nav><main></main>
+.light{--bg:#f5f4fb;--pn:#fff;--ln:#dcd9ef;--tx:#1b1833;--mu:#625d86;--ac:#5b45d6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit;background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:7px 10px}
+header,.row,.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}header{padding:10px 16px;border-bottom:1px solid var(--ln)}header b{flex:1}
+main{padding:16px;max-width:900px;margin:auto}.tabs{flex-wrap:nowrap;overflow-x:auto;margin:10px 0}.tabs button{white-space:nowrap}.on{border-color:var(--ac);color:var(--ac)}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;margin:8px 0;overflow-wrap:anywhere}.mu{color:var(--mu)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.stats b{display:block;font-size:22px}
+.bars{display:flex;gap:2px;align-items:flex-end;height:90px}.bars i{flex:1;background:var(--ac);min-height:1px}
+</style></head><body><header><b>XTREND ADMIN</b><button id="theme">Theme</button><button id="out" hidden>Sign out</button></header><main></main>
 <script>
-const URL_='https://ucsjrhltxcpqwcyoptfg.supabase.co',KEY='sb_publishable_AnPu_lAAuWlZOd2BbVWUzg_P5hSFWuk';
-const $=s=>document.querySelector(s),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
-let tok=sessionStorage.xtadm||'',me={},lvl=0,cur,page=0,find='',mine=[];
-async function api(path,method='GET',body,prefer){
-  const r=await fetch(URL_+path,{method,headers:{apikey:KEY,Authorization:'Bearer '+(tok||KEY),'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},body:body&&JSON.stringify(body)});
-  const t=await r.text(),j=t?JSON.parse(t):null;
-  if(!r.ok){if(r.status===401){tok='';delete sessionStorage.xtadm;signIn()}throw new Error(j&&(j.message||j.msg||j.error_description)||'Request failed')}
-  return j;
+const URL_='https://ucsjrhltxcpqwcyoptfg.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVjc2pyaGx0eGNwcXdjeW9wdGZnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MjAzNjYsImV4cCI6MjExMzE5NjM2Nn0.Si5X7YbsL6FQIbyQXqUvsDwtnZB_dUXMF5tkSvE_Kdo';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* department: minimum staff level, lists */
+const D={Overview:[1],Users:[1,'users','applications'],'Trust & Safety':[1,'reports'],Content:[1,'posts','reels','comments','stories','hashtags'],Live:[1,'live'],Communities:[2,'communities','members'],Music:[2,'artists','tracks','albums','playlists','licences','royalties'],Movies:[2,'movies'],News:[2,'channels','news','news_categories'],Discovery:[1,'trending_tags'],Advertising:[2,'ad_settings'],Wallet:[3,'wallets','transactions','deposits','withdrawals','banks','reconciliation','wallet_audit','wallet_settings'],Staff:[3,'staff'],'Audit logs':[2,'audit']};
+let token='',level=0,dep='Overview',view='',page=0,q='',rows=[],turn=0;
+async function call(path,body){
+  const r=await fetch(URL_+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+(token||KEY),'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok){if(r.status===401&&token)signOut();throw new Error((d&&(d.message||d.msg||d.error_description))||'Request failed')}
+  return d;
 }
-const rpc=(f,a={})=>api('/rest/v1/rpc/'+f,'POST',a);
-const btn=(box,label,fn)=>{const b=el('button',label);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}b.disabled=false};box.append(b);return b};
-const field=(box,ph,type='text')=>{const i=el(type==='area'?'textarea':'input');if(type!=='area')i.type=type;i.placeholder=ph;i.setAttribute('aria-label',ph);box.append(i);return i};
-const why=()=>{const r=prompt('Reason (at least 5 characters)');return r&&r.trim()};
-const keep=t=>{tok=t;sessionStorage.xtadm=t};
-
-function signIn(){
-  $('nav').textContent='';const m=$('main');m.textContent='';m.append(el('h2','Staff sign in'));
-  const e=field(m,'Email','email'),p=field(m,'Password','password');
-  btn(m,'Sign in',async()=>{const s=await api('/auth/v1/token?grant_type=password','POST',{email:e.value,password:p.value});keep(s.access_token);
-    const f=(s.user.factors||[]).find(x=>x.status==='verified');f?code(f.id):start()});
+const rpc=(f,a)=>call('/rest/v1/rpc/'+f,a);
+function signOut(){token='';level=0;$('#out').hidden=true;login()}
+function login(){$('main').innerHTML="<form id='in' class='card'><h2>Staff sign in</h2><p><input name='e' type='email' placeholder='Email' required autocomplete='username'></p><p><input name='p' type='password' placeholder='Password' required autocomplete='current-password'></p><button>Sign in</button></form>"}
+const label=k=>k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+function value(k,v){
+  if(v===null||v==='')return '-';
+  if(/_minor$/.test(k))return '\u20a6'+(v/100).toLocaleString();
+  if(/_micros$/.test(k))return (v/1e6).toLocaleString();
+  if(typeof v==='object')return JSON.stringify(v);
+  if(/^\d{4}-\d\d-\d\dT/.test(v))return new Date(v).toLocaleString();
+  return String(v);
 }
-function code(id,qr){
-  const m=$('main');m.textContent='';m.append(el('h2','Two-step code'));
-  if(qr){const i=el('img');i.src=qr.qr_code.startsWith('data:')?qr.qr_code:'data:image/svg+xml;utf8,'+encodeURIComponent(qr.qr_code);i.alt='QR code';m.append(i,el('p','Scan in an authenticator app, or type this key: '+qr.secret))}
-  const c=field(m,'6-digit code');
-  btn(m,'Verify',async()=>{const ch=await api('/auth/v1/factors/'+id+'/challenge','POST',{});const s=await api('/auth/v1/factors/'+id+'/verify','POST',{challenge_id:ch.id,code:c.value.trim()});keep(s.access_token);start()});
+/* [button, function, arguments(row, reason), needs a reason] */
+function actions(r){
+  const A=(l,f,a)=>[l,f,(x,t)=>({...a,p_reason:t}),true],B=(l,f,a)=>[l,f,()=>a,false];
+  const out=[];
+  if(view==='users'){if(level>1){out.push(A(r.verified?'Remove verification':'Verify','admin_set_verified',{p_user:r.id,p_on:!r.verified}));
+    if(r.status==='active')out.push(A('Suspend','admin_set_user_status',{p_user:r.id,p_status:'suspended'}),A('Ban','admin_set_user_status',{p_user:r.id,p_status:'blocked'}));
+    else if(r.status!=='deleted')out.push(A('Restore','admin_set_user_status',{p_user:r.id,p_status:'active'}));
+    out.push(A('Sign out devices','admin_revoke_sessions',{p_user:r.id}))}}
+  if(view==='applications'&&r.status==='pending'&&level>1)out.push(B('Approve','review_application',{p_id:r.id,p_approve:true}),B('Reject','review_application',{p_id:r.id,p_approve:false}));
+  if(view==='reports'&&r.status==='open')out.push(A('Remove post','admin_resolve_report',{p_report:r.id,p_remove:true}),A('Dismiss','admin_resolve_report',{p_report:r.id,p_remove:false}));
+  if(view==='posts'||view==='reels'){const on=r.status==='published';out.push(A(on?'Remove':'Restore','admin_set_post',{p_post:r.id,p_remove:on}))}
+  if(view==='comments'){const on=r.status==='published';out.push(A(on?'Remove':'Restore','admin_set_comment',{p_comment:r.id,p_remove:on}))}
+  if(view==='live'&&r.status==='active')out.push(A('End broadcast','admin_end_live',{p_session:r.id}));
+  if(view==='communities'){const on=r.status==='active';out.push(A(on?'Archive':'Restore','admin_archive_community',{p_id:r.id,p_archive:on}))}
+  if(view==='movies')['approved','rejected','removed'].filter(s=>s!==r.status).forEach(s=>out.push(B({approved:'Approve',rejected:'Reject',removed:'Remove'}[s],'review_movie',{p_id:r.id,p_status:s})));
+  if(view==='channels')['verified','rejected','suspended'].filter(s=>s!==r.status).forEach(s=>out.push(B({verified:'Verify',rejected:'Reject',suspended:'Suspend'}[s],'review_news_channel',{p_id:r.id,p_status:s})));
+  if(view==='staff')out.push(B('Remove '+r.role,'set_staff',{p_email:r.email,p_role:r.role,p_on:false}));
+  return out;
 }
-async function enroll(){
-  const u=await api('/auth/v1/user');
-  if((u.factors||[]).some(f=>f.status==='verified'))return alert('Two-step sign-in is already on');
-  for(const f of u.factors||[])await api('/auth/v1/factors/'+f.id,'DELETE');
-  const f=await api('/auth/v1/factors','POST',{factor_type:'totp',friendly_name:'Xtrend Admin'});code(f.id,f.totp);
-}
-
-/* departments: [label, level, source, actions(row)]; 't:' sources are tables */
-const act=(label,fn,args)=>[label,async()=>{const r=why();if(r){await rpc(fn,{...args,p_reason:r});show()}}];
-const plain=(label,fn,args)=>[label,async()=>{if(confirm(label+'?')){await rpc(fn,args);show()}}];
-const set=(table,row,status)=>[status,async()=>{const note=why();if(note){await api('/rest/v1/'+table+'?id=eq.'+row.id,'PATCH',{status,note},'return=minimal');show()}}];
-const content=r=>[r.status==='deleted'?act('Restore','admin_set_post',{p_post:r.id,p_remove:false}):act('Remove','admin_set_post',{p_post:r.id,p_remove:true})];
-const D={
-users:['Users',1,'users',r=>[r.status==='active'?act('Suspend','admin_set_user_status',{p_user:r.id,p_status:'suspended'}):act('Restore','admin_set_user_status',{p_user:r.id,p_status:'active'}),act('Ban','admin_set_user_status',{p_user:r.id,p_status:'blocked'}),act(r.verified?'Unverify':'Verify','admin_set_verified',{p_user:r.id,p_on:!r.verified}),act('Sign out','admin_revoke_sessions',{p_user:r.id})]],
-reports:['Post reports',1,'reports',r=>r.status==='open'?[act('Remove post','admin_resolve_report',{p_report:r.id,p_remove:true}),act('Dismiss','admin_resolve_report',{p_report:r.id,p_remove:false})]:[]],
-other:['Other reports',1,'t:content_reports',r=>r.status==='open'?[set('content_reports',r,'resolved'),set('content_reports',r,'dismissed')]:[]],
-appeals:['Appeals',2,'t:appeals',r=>r.status==='open'?[set('appeals',r,'upheld'),set('appeals',r,'rejected')]:[]],
-posts:['Posts',1,'posts',content],reels:['Reels',1,'reels',content],
-comments:['Comments',1,'comments',r=>[act(r.status==='published'?'Remove':'Restore','admin_set_comment',{p_comment:r.id,p_remove:r.status==='published'})]],
-stories:['Stories',1,'stories',()=>[]],
-applications:['Applications',2,'applications',r=>r.status==='pending'?[plain('Approve','review_application',{p_id:r.id,p_approve:true}),plain('Reject','review_application',{p_id:r.id,p_approve:false})]:[]],
-communities:['Communities',2,'communities',r=>[act(r.status==='active'?'Archive':'Restore','admin_archive_community',{p_id:r.id,p_archive:r.status==='active'})]],
-channels:['News channels',2,'channels',r=>r.status==='pending'?['approved','rejected'].map(s=>plain(s,'review_news_channel',{p_id:r.id,p_status:s})):[]],
-news:['News',2,'news',()=>[]],
-movies:['Movies',2,'movies',r=>['approved','rejected','removed'].filter(s=>s!==r.status).map(s=>plain(s,'review_movie',{p_id:r.id,p_status:s}))],
-live:['Live',1,'live',r=>r.status==='active'?[act('End live','admin_end_live',{p_session:r.id})]:[]],
-music:['Music',2,'tracks',()=>[]],
-marketplace:['Marketplace',2,'t:market_listings',r=>['approved','rejected','removed'].filter(s=>s!==r.status).map(s=>set('market_listings',r,s))],
-ads:['Ads',2,'t:ad_campaigns',r=>['active','paused','ended'].filter(s=>s!==r.status).map(s=>set('ad_campaigns',r,s))],
-policies:['Policies',2,'t:policies',r=>['published','retired'].filter(s=>s!==r.status).map(s=>set('policies',r,s))],
-approvals:['Approvals',2,'t:approval_requests',r=>r.status==='pending'?[set('approval_requests',r,'approved'),set('approval_requests',r,'rejected')]:[]],
-wallets:['Wallets',3,'wallets',()=>[]],transactions:['Transactions',3,'transactions',()=>[]],deposits:['Deposits',3,'deposits',()=>[]],withdrawals:['Withdrawals',3,'withdrawals',()=>[]],
-staff:['Staff',3,'staff',r=>[['Limit departments',async()=>{const v=prompt('Departments this person may act in, comma separated (empty = all for their role):\nusers, content, reports, communities, news, movies, live, applications, appeals, policies, marketplace, ads, approvals');if(v===null)return;
-  const list=v.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
-  if(list.length)await api('/rest/v1/staff_permissions?on_conflict=user_id,department','POST',list.map(department=>({user_id:r.id,department})),'resolution=merge-duplicates,return=minimal');
-  await api('/rest/v1/staff_permissions?user_id=eq.'+r.id+(list.length?'&department=not.in.('+list.join(',')+')':''),'DELETE');alert('Saved')}]]],
-audit:['Audit log',2,'audit',()=>[]]};
-const FORMS={policies:['policies',[['title','Title'],['body','Policy text','area']]],ads:['ad_campaigns',[['advertiser','Advertiser'],['title','Ad title'],['url','https:// link']]],approvals:['approval_requests',[['kind','refund, withdrawal, wallet_adjustment, wallet_freeze or other'],['details','What should happen, and why','area']]]};
-const GROUP={other:'reports',posts:'content',reels:'content',comments:'content',channels:'news'};
-
-function nav(){
-  const n=$('nav');n.textContent='';
-  [['home','Dashboard',1],...Object.entries(D).map(([k,v])=>[k,v[0],v[1]])].filter(x=>x[2]<=lvl&&(lvl===3||!mine.length||['home','audit','stories','music'].includes(x[0])||mine.includes(GROUP[x[0]]||x[0])))
-    .forEach(([k,label])=>{const b=btn(n,label,async()=>{cur=k;page=0;find='';nav();await show()});if(k===cur)b.className='on'});
-  btn(n,'Two-step',enroll);btn(n,'Sign out',async()=>{await api('/auth/v1/logout?scope=local','POST').catch(()=>{});tok='';delete sessionStorage.xtadm;signIn()});
-}
-let turn=0;
 async function show(){
-  const m=$('main'),mineTurn=++turn;m.textContent='Loading...';
+  const t=++turn,deps=Object.keys(D).filter(k=>D[k][0]<=level);
+  const views=D[dep].slice(1);if(!views.includes(view))view=views[0]||'';
+  const tabs=(a,cur,key,name)=>"<div class='tabs'>"+a.map(x=>`<button data-${key}="${esc(x)}" class="${x===cur?'on':''}">${esc(name(x))}</button>`).join('')+'</div>';
+  $('main').innerHTML=tabs(deps,dep,'dep',x=>x)+(views.length>1?tabs(views,view,'view',label):'')+
+    (view?`<form id="find" class="row"><input name="q" type="search" placeholder="Search" value="${esc(q)}"><button>Search</button></form>`:'')+
+    (view==='staff'?"<form id='add' class='row card'><input name='e' type='email' placeholder='Account email' required><select name='r'><option>moderator</option><option>admin</option></select><button>Add staff</button></form>":'')+"<div id='body' class='mu'>Loading...</div>";
   try{
-    if(cur==='home'){const s=await rpc('admin_stats');if(mineTurn!==turn)return;m.textContent='';Object.entries(s).forEach(([k,v])=>{const c=el('div',null,'card');c.append(el('div',k,'mu'),el('h2',v));m.append(c)});return}
-    const [label,,src,actions]=D[cur],table=src.startsWith('t:')&&src.slice(2);
-    const rows=table?await api('/rest/v1/'+table+'?select=*&order=created_at.desc&limit=26&offset='+page*25):await rpc('admin_list',{p_view:src,p_search:find,p_offset:page*25});
-    if(mineTurn!==turn)return;m.textContent='';m.append(el('h2',label));
-    if(!table){const q=field(m,'Search, then press Enter');q.value=find;q.onchange=()=>{find=q.value;page=0;show()}}
-    const form=FORMS[cur];
-    if(form){const c=el('div',null,'card'),inputs=form[1].map(([k,ph,type])=>[k,field(c,ph,type)]);btn(c,'Add',async()=>{await api('/rest/v1/'+form[0],'POST',Object.fromEntries(inputs.map(([k,i])=>[k,i.value.trim()])),'return=minimal');show()});m.append(c)}
-    if(!rows.length)m.append(el('p','Nothing here yet.','mu'));
-    rows.slice(0,25).forEach(r=>{const c=el('div',null,'card');Object.entries(r).forEach(([k,v])=>{if(v===null||v===''||/(^id$|_id$|_path$)/.test(k))return;const d=el('div');d.append(el('span',k.replace(/_/g,' ')+': ','mu'),document.createTextNode(typeof v==='object'?JSON.stringify(v):v));c.append(d)});
-      const a=el('div',null,'row');actions(r).forEach(([l,f])=>btn(a,l,f));c.append(a);m.append(c)});
-    const p=el('div',null,'row');if(page)btn(p,'Previous',async()=>{page--;await show()});if(rows.length>25)btn(p,'Next',async()=>{page++;await show()});m.append(p);
-    if(cur==='staff'){const c=el('div',null,'card');c.append(el('b','Add or remove staff'));const e=field(c,'Their account email','email'),role=el('select');['moderator','admin'].forEach(x=>role.append(el('option',x)));c.append(role);
-      [['Add',true],['Remove',false]].forEach(([l,on])=>btn(c,l,async()=>{if(confirm(l+' '+e.value+' as '+role.value+'?')){await rpc('set_staff',{p_email:e.value.trim(),p_role:role.value,p_on:on});show()}}));m.append(c)}
-  }catch(e){if(mineTurn===turn&&tok){m.textContent='';m.append(el('p',e.message));btn(m,'Try again',show)}}
+    if(!view){
+      const [s,...series]=await Promise.all([rpc('admin_stats'),...['users','posts','views'].map(m=>rpc('admin_series',{p_metric:m}))]);
+      if(t!==turn)return;
+      $('#body').innerHTML="<div class='stats'>"+Object.entries(s).map(([k,v])=>`<div class="card"><b>${esc(v)}</b>${esc(k)}</div>`).join('')+'</div>'+
+        ['New users','Posts','Views'].map((n,i)=>{const d=series[i].map(x=>Number(Object.values(x)[1])),max=Math.max(1,...d);return `<div class="card">${n}, last 30 days: ${d.reduce((a,b)=>a+b,0)}<div class="bars">${d.map(v=>`<i style="height:${v/max*100}%"></i>`).join('')}</div></div>`}).join('');
+      return;
+    }
+    const got=await rpc('admin_list',{p_view:view,p_search:q,p_offset:page*25});
+    if(t!==turn)return;
+    rows=got.slice(0,25);
+    $('#body').className='';
+    $('#body').innerHTML=(rows.map((r,i)=>"<div class='card'>"+Object.entries(r).filter(([k])=>!/(^id$|_id$|_path$)/.test(k)).map(([k,v])=>`<div><span class="mu">${esc(label(k.replace(/_(minor|micros)$/,'')))}:</span> ${esc(value(k,v))}</div>`).join('')+"<div class='row'>"+actions(r).map((a,j)=>`<button data-row="${i}" data-act="${j}">${esc(a[0])}</button>`).join('')+'</div></div>').join('')||"<p class='mu'>Nothing here yet.</p>")+
+      `<div class="row"><button data-page="-1" ${page?'':'disabled'}>Previous</button><span>Page ${page+1}</span><button data-page="1" ${got.length>25?'':'disabled'}>Next</button></div>`;
+  }catch(e){if(t===turn&&$('#body'))$('#body').textContent=e.message}
 }
 async function start(){
-  try{
-    me=await rpc('my_admin');lvl=me.super?3:me.admin?2:me.mod?1:0;
-    if(!lvl){tok='';delete sessionStorage.xtadm;signIn();return alert('This account is not staff')}
-    const u=await api('/auth/v1/user');mine=(await api('/rest/v1/staff_permissions?select=department&user_id=eq.'+u.id)).map(x=>x.department);
-    $('#who').textContent=u.email+' · '+['','moderator','admin','super admin'][lvl];cur='home';nav();show();
-  }catch(e){alert(e.message);signIn()}
+  const me=await rpc('my_admin');
+  level=me.super?3:me.admin?2:me.mod?1:0;
+  if(!level){signOut();throw new Error('This account does not have staff access')}
+  $('#out').hidden=false;dep='Overview';show();
 }
-tok?start():signIn();
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),b=f.querySelector('button');b.disabled=true;
+  try{
+    if(f.id==='in'){token=(await call('/auth/v1/token?grant_type=password',{email:v.e,password:v.p})).access_token;await start()}
+    else if(f.id==='find'){q=v.q.trim();page=0;show()}
+    else if(confirm('Give '+v.e+' the '+v.r+' role?')){await rpc('set_staff',{p_email:v.e,p_role:v.r,p_on:true});show()}
+  }catch(x){alert(x.message)}
+  b.disabled=false;
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+  if(b.id==='theme')document.body.classList.toggle('light');
+  else if(b.id==='out')signOut();
+  else if(s.dep){dep=s.dep;view='';page=0;q='';show()}
+  else if(s.view){view=s.view;page=0;q='';show()}
+  else if(s.page){page+=+s.page;show()}
+  else if(s.act){
+    const r=rows[s.row],[name,fn,args,needs]=actions(r)[s.act];
+    let reason='';
+    if(needs){reason=prompt(name+': write the reason (at least 5 characters)');if(reason===null)return;if(reason.trim().length<5)return alert('The reason is too short')}
+    else if(!confirm(name+'?'))return;
+    b.disabled=true;
+    try{await rpc(fn,args(r,reason.trim()));show()}catch(x){alert(x.message);b.disabled=false}
+  }
+});
+login();
 </script></body></html>
