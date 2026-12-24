@@ -6,13 +6,13 @@ body.xt-dm #app>header{display:none!important}
 body.xt-dm #main{display:flex;flex-direction:column;min-height:0}
 body.xt-dm .chd{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}
 .xe [hidden]{display:none!important}
-/* compact reel buttons */
-#rfx .rl .rside{gap:4px}
-#rfx .rl .rside .ra{gap:1px;margin:0;padding:0}
-#rfx .rl .rside .ra>div{width:36px;height:36px}
-#rfx .rl .rside .ra svg{width:19px;height:19px}
+/* reel buttons: plain icons, close together */
+#rfx .rl .rside{gap:2px}
+#rfx .rl .rside .ra{gap:0;margin:0;padding:0}
+#rfx .rl .rside .ra>div{width:36px;height:29px;background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+#rfx .rl .rside .ra svg{width:25px;height:25px}
 #rfx .rl .rside .ra small{font-size:10px;line-height:11px;margin:0}
-#rfx .rl .rside .xr-disc{width:34px;height:34px;margin-top:2px}`;
+#rfx .rl .rside .xr-disc{width:32px;height:32px;margin-top:4px}`;
 document.head.appendChild(css);
 function sync(){
   const on=(CUR==='PrivateChat'||CUR==='GroupChat')&&!!document.querySelector('#main .chd');
