@@ -46,5 +46,5 @@ document.addEventListener('click',e=>{
 },true);
 })();
 
-/* load stories, their pictures and replies, the reels layout and feed ranking */
-['stories.js','story-pictures.js','story-replies.js','reels-ui.js','feed-ranking.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
+/* load stories, their pictures and replies, the reels layout, feed ranking and Market promotions */
+['stories.js','story-pictures.js','story-replies.js','reels-ui.js','feed-ranking.js','market-promos.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
