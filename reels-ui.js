@@ -1,26 +1,32 @@
-/* Xtrendz reels layout and recommendations. Uses the app's own glass style and font, and only real reel data. */
+/* Xtrendz reels layout and recommendations: compact frosted-glass controls over full-screen video. */
 (()=>{
+const GLASS='background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 2px 10px rgba(0,0,0,.25);color:#fff';
 const css=document.createElement('style');
 css.textContent=`
 #rfx .rl{border-radius:0;margin:0;padding:0;box-shadow:none}
-#rfx .rv{bottom:46px}
-#rfx .rside{right:8px;bottom:60px;width:56px;gap:10px}
-#rfx .ra{order:6}#rfx .ra>div{background:none;border:0;box-shadow:none;color:#fff;filter:drop-shadow(0 1px 3px #000a);cursor:pointer}
-#rfx .ra svg{width:32px;height:32px}
-#rfx .ra.xr-solid svg{fill:currentColor}
-#rfx .ra>div.on{color:#ff3b5c}
-#rfx .ra small{display:block;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
-#rfx .ra:nth-of-type(1){order:1}#rfx .ra:nth-of-type(2){order:2}#rfx .ra:nth-of-type(5){order:3}#rfx .ra:nth-of-type(4){order:4}#rfx .ra:nth-of-type(3){order:5}
-#rfx .rinfo{left:0;right:68px;bottom:46px;padding:40px 8px 12px 14px;color:#fff}
-#rfx .rinfo .ru .av{display:none}#rfx .rinfo .ru b{font-size:17px}
-.xr-av,.xr-disc{flex:none;border-radius:50%;border:2px solid #fff;cursor:pointer}
-.xr-av{order:0;width:50px;height:50px}.xr-disc{order:7;width:44px;height:44px;animation:xr-spin 6s linear infinite}
+#rfx .rv{bottom:0}
+#rfx .rside{right:10px;bottom:62px;width:48px;gap:8px;align-items:center}
+#rfx .rside .ra{order:0!important;gap:3px}
+#rfx .ra>div{${GLASS};width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;filter:none;transition:transform .15s}
+#rfx .ra>div:active{transform:scale(.9)}
+#rfx .ra svg{width:21px;height:21px}
+#rfx .ra>div.on{color:#ff4d6d}#rfx .ra>div.on svg{fill:currentColor}
+#rfx .ra small{display:block;min-height:0;font-size:11px;font-weight:600;line-height:1.1;color:#fff;text-shadow:0 1px 3px #000}
+#rfx .ra small:empty{display:none}
+#rfx .rinfo{left:0;right:66px;bottom:0;padding:48px 8px 62px 14px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+#rfx .rinfo .ru{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+#rfx .rinfo .ru .av{display:block;flex:none;width:36px!important;height:36px!important;border:1.5px solid #fff;border-radius:50%}
+#rfx .rinfo .ru b{font-size:15px}
+#rfx .rinfo .rcap{font-size:13px;line-height:1.4;margin:0 0 4px}
+#rfx .rinfo.xr-same .rtg{display:none}
+.xr-disc{order:1;width:36px;height:36px;margin-top:4px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer;animation:xr-spin 6s linear infinite}
 .rl.pz .xr-disc{animation-play-state:paused}
 @keyframes xr-spin{to{transform:rotate(360deg)}}
-.xr-bar{position:absolute;left:0;right:0;bottom:0;height:46px;z-index:4;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:0;color:#fff;background-color:#000c;font-weight:700;cursor:pointer}
+.xr-bar{${GLASS};position:absolute;left:10px;right:10px;bottom:10px;height:40px;border-radius:20px;z-index:4;display:flex;align-items:center;gap:9px;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer}
 .xr-bar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xr-line{position:absolute;left:0;bottom:46px;height:3px;width:0;background:#fff;z-index:4}
-.xr-next{display:inline-block;max-width:100%;margin-bottom:8px;padding:6px 12px;border-radius:16px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}`;
+.xr-bar svg{width:17px;height:17px;flex:none}
+.xr-line{position:absolute;left:24px;right:24px;bottom:5px;height:2px;background:#fff;z-index:4;border-radius:2px;transform-origin:left;transform:scaleX(0)}
+.xr-next{${GLASS};display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin-bottom:10px;padding:6px 12px;border-radius:14px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}`;
 document.head.appendChild(css);
 
 /* what this viewer lingers on, likes or saves; kept only on this device */
@@ -51,12 +57,6 @@ function related(r,pool){
 const term=r=>(r.tags&&r.tags[0])||words(r).sort((a,b)=>(interest[b]||0)-(interest[a]||0)||b.length-a.length)[0]||(!r.anon&&r.u)||'reels';
 
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e};
-const picture=r=>/^https:\/\/[^"'()\s\\]+$/.test(r.avatar||'')?'center/cover no-repeat url("'+r.avatar+'")':g(1);
-function circle(r,cls){
-  const c=el('div',cls);c.style.background=picture(r);
-  c.onclick=e=>{e.stopPropagation();if(!r.anon)person(r.by)};
-  return c;
-}
 function decorate(){
   const cards=[...document.querySelectorAll('#rfx .rl[data-i]')];
   if(!cards.length)return;
@@ -64,21 +64,30 @@ function decorate(){
   cards.forEach(card=>{
     const r=RLS[card.dataset.i],rail=card.querySelector('.rside');
     if(!r||!rail)return;
-    if(!rail.querySelector('.xr-av')){
-      rail.prepend(circle(r,'xr-av'));rail.appendChild(circle(r,'xr-disc'));
-      rail.querySelectorAll('.ra').forEach((a,i)=>{if(i!==2&&i!==5)a.classList.add('xr-solid')});
+    if(!rail.querySelector('.xr-disc')){
+      const disc=el('div','xr-disc'),face=card.querySelector('.ru .av');
+      disc.style.background=face?face.style.background:g(1);
+      disc.onclick=e=>{e.stopPropagation();if(!r.anon)person(r.by)};
+      rail.appendChild(disc);
     }
     if(card.querySelector('.xr-bar'))return;
-    const word=term(r),bar=el('div','glass xr-bar'),line=el('i','xr-line'),video=card.querySelector('video');
-    bar.append(el('b','','\ud83d\udd0d'),el('span','','Search \u00b7 '+word),el('b','','\u203a'));
+    const word=term(r),bar=el('div','xr-bar'),label=el('span','','Search \u00b7 '+word),video=card.querySelector('video'),info=card.querySelector('.rinfo');
+    bar.innerHTML=ic('search',17);bar.append(label,el('b','','\u203a'));
     bar.onclick=e=>{e.stopPropagation();learn(r,2);tagSearch(word)};
-    card.append(line,bar);
-    if(video)video.addEventListener('timeupdate',()=>line.style.width=(video.currentTime/(video.duration||1)*100)+'%');
-    const next=related(r,pool),info=card.querySelector('.rinfo');
-    if(next&&info){
-      const caption=String(next.cap||'').trim().slice(0,40)||'another reel';
-      const chip=el('div','glass xr-next','\u25b6 Watch next \u00b7 '+(next.anon?'':'@'+next.u+': ')+caption);
-      chip.onclick=e=>{e.stopPropagation();learn(r,1);const target=document.querySelector('#rfx .rl[data-i="'+next.i+'"]')||cards[pool.indexOf(next)];target.scrollIntoView({behavior:'smooth'})};
+    card.appendChild(bar);
+    if(video){
+      const line=el('i','xr-line');card.appendChild(line);
+      video.addEventListener('timeupdate',()=>line.style.transform='scaleX('+(video.currentTime/(video.duration||1))+')');
+    }
+    if(!info)return;
+    /* hashtags already written in the caption are not repeated underneath */
+    const written=String(r.cap||'').toLowerCase();
+    info.classList.toggle('xr-same',tags(r).every(t=>written.includes(t)));
+    const next=related(r,pool);
+    if(next){
+      const caption=String(next.cap||'').trim().slice(0,28)||'another reel';
+      const chip=el('div','xr-next','\u25b6  Watch next \u00b7 '+caption);
+      chip.onclick=e=>{e.stopPropagation();learn(r,1);cards[pool.indexOf(next)].scrollIntoView({behavior:'smooth'})};
       info.prepend(chip);
     }
   });
