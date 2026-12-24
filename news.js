@@ -21,6 +21,25 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .lvr.xt-newslive .lvrx,.lvr.xt-newslive .lvin,.lvr.xt-newslive .lvcl,.lvr.xt-newslive .gft,.lvr.xt-newslive #lvfl,.lvr.xt-newslive .lvinf .fol,.lvr.xt-newslive .lvbot>small{display:none!important}
 .xt-live-ad{position:absolute;left:10px;right:10px;z-index:9;overflow:hidden}`}));
 
+/* ---- page structure shared by News and Movies: tagline, big section buttons, filters ---- */
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.mstrip:has(span[onclick*='"XtNews']),.mstrip:has(span[onclick*='"XtMovie']){display:none}
+.xp{--xg:#1ed760}.xp-tag{margin:0 0 12px;color:var(--mut)}.xp h3{margin:18px 0 10px;font-size:17px}
+.xp-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.xp-tile{font:inherit;font-weight:600;color:inherit;background:#8882;border:0;border-radius:16px;min-width:0;padding:16px 4px;display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer}
+.xp-tile.on{background:var(--xg);color:#06210f}
+.xp-filters{display:flex;flex-wrap:wrap;gap:8px}.xp-filters .sc{margin:0}.xp-filters .sc.on{background:rgba(30,215,96,.18);color:#0f9d45;border-color:transparent}
+.xp hr{border:0;border-top:1px solid #8886;margin:18px 0}
+.xp-feat{cursor:pointer;border:1.5px solid var(--xg);background:rgba(30,215,96,.09)}.xp-feat img{width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin-top:10px}
+.xp-feat h2{margin:12px 0 6px;font-size:19px;overflow-wrap:anywhere}.xp-feat p{margin:0 0 12px;overflow-wrap:anywhere}
+.xp-pill{display:inline-block;padding:5px 12px;border-radius:99px;background:rgba(30,215,96,.18);color:#0f9d45;font-size:12px;font-weight:700}
+.xp-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}.xp-foot small{color:var(--mut);text-align:right}
+.xp-head{display:flex;justify-content:space-between;align-items:center}.xp-head span{color:#0f9d45;cursor:pointer;font-size:13px}
+.xp-empty{text-align:center;padding:14px 10px}.xp-empty i{display:grid;place-items:center;width:104px;height:104px;margin:0 auto 14px;border-radius:22px;background:#8882;color:var(--xg)}
+.xp-empty p{color:var(--mut)}.xp-cta{font:inherit;font-weight:700;background:var(--xg);color:#06210f;border:0;border-radius:99px;padding:14px 30px;cursor:pointer}`}));
+const tiles=window.xtTiles=(list,on)=>"<div class='xp-tiles'>"+list.map(([k,l,i])=>"<button class='xp-tile"+(k===on?' on':'')+"' data-go='"+k+"'>"+ic(i,22)+"<span>"+l+"</span></button>").join('')+"</div>";
+const page=(on,body)=>"<div class='xp'><p class='xp-tag'>Stay informed. Stay ahead.</p>"+tiles([['XtNews','News','news'],['XtNewsLive','Live News','live'],['XtNewsStudio','My Channel','user']],on)+body+"</div>";
+
 /* ---- data ---- */
 async function items(q){
   const rows=await XDB.rest('news_items?select=id,channel_id,category,kind,headline,post_id,rtc_session_id,created_at&order=created_at.desc&'+q);
@@ -48,16 +67,34 @@ async function open(kind,id){
   if(!P(id))await XDB.loadFeed();
   openS('Comments',0,id);
 }
-const row=(r,src)=>"<div class='glass card xn-item' "+attrs(r)+">"+(src?"<img class='xn-th' alt='' src='"+esc(src)+"'>":"<div class='xn-th'>"+ic(r.kind==='article'?'news':'play',26)+"</div>")+
-  "<div><b>"+(r.kind==='live'?'🔴 LIVE · ':'')+esc(r.headline)+"</b><small>"+label(r)+"</small></div></div>";
+const row=(r,src,extra)=>"<div class='glass card xn-item' "+attrs(r)+">"+(src?"<img class='xn-th' alt='' src='"+esc(src)+"'>":"<div class='xn-th'>"+ic(r.kind==='article'?'news':'play',26)+"</div>")+
+  "<div><b>"+(r.kind==='live'?'🔴 LIVE · ':'')+esc(r.headline)+"</b><small>"+label(r)+(extra?' · '+extra:'')+"</small></div></div>";
 async function list(box,q,none){
   const rows=await items(q),pics=await Promise.all(rows.map(thumb));
   box.innerHTML=rows.map((r,i)=>row(r,pics[i])).join('')||card(none);
 }
-let pick='';
-S.XtNews=()=>{later('xnl',b=>list(b,'limit=40'+(pick?'&category=eq.'+pick:''),'No news here yet. News comes from channels verified by Xtrend admins.'));
-  return "<div>"+[['','All'],...CATS].map(([k,l])=>"<span class='sc"+(k===pick?' on':'')+"' data-cat='"+k+"'>"+l+"</span>").join('')+"</div>"+(pick?"<small class='tag' data-tag='#"+cat(pick)[2]+"'>#"+cat(pick)[2]+"</small>":"<small class='tag' data-tag='#news'>#news</small>")+"<div id='xnl'>"+card('Loading...')+"</div>"};
-S.XtNewsLive=()=>{later('xnv',b=>list(b,'kind=eq.live&limit=50','No channel is live right now.'));return "<div id='xnv'>"+card('Loading...')+"</div>"};
+let pick='',all=false;
+const snippet=r=>{const t=String(r.post&&r.post.body||'').replace(r.headline,'').replace(/#\w+/g,'').trim();return t.length>110?t.slice(0,107)+'...':t};
+async function front(box){
+  const rows=await items('limit=40'+(pick?'&category=eq.'+pick:''));
+  if(!rows.length){box.innerHTML=card('No news here yet. News comes from channels verified by Xtrend admins.');return}
+  const ids=rows.map(r=>r.post_id).filter(Boolean);
+  const seen=ids.length?await rpc('post_view_counts',{p_ids:ids}).catch(()=>[]):[];
+  const views=Object.fromEntries((seen||[]).map(v=>[v.post_id,Number(v.views)]));
+  const top=rows.find(r=>r.kind==='live')||rows[0];
+  const rest=rows.filter(r=>r!==top).sort((x,y)=>(views[y.post_id]||0)-(views[x.post_id]||0));
+  const shown=all?rest:rest.slice(0,4);
+  const [cover,...pics]=await Promise.all([top,...shown].map(thumb));
+  const fresh=top.kind==='live'||Date.now()-new Date(top.created_at)<7200000;
+  box.innerHTML="<div class='glass card xp-feat' "+attrs(top)+"><span class='xp-pill'>"+(top.kind==='live'?'LIVE NOW':fresh?'BREAKING':'FEATURED')+"</span>"+
+    (cover?"<img alt='' src='"+esc(cover)+"'>":'')+"<h2>"+esc(top.headline)+"</h2><p>"+esc(snippet(top))+"</p><div class='xp-foot'><span class='xp-pill'>"+(top.kind==='article'?'Read story':'Watch')+"</span><small>"+esc(top.channel.name)+' '+tick+' · '+ago(top.created_at)+"</small></div></div>"+
+    (shown.length?"<div class='xp-head'><h3>Trending news</h3>"+(rest.length>4?"<span data-all='1'>"+(all?'Show less':'See all →')+"</span>":'')+"</div>"+
+      shown.map((r,i)=>row(r,pics[i],r.post_id?fnum(views[r.post_id]||0)+' views':'')).join(''):'');
+}
+const filters=()=>"<div class='xp-filters'>"+[['','All'],...CATS].map(([k,l])=>"<span class='sc"+(k===pick?' on':'')+"' data-cat='"+k+"'>"+l+"</span>").join('')+"</div>";
+S.XtNews=()=>{later('xnl',front);const t=pick?cat(pick)[2]:'news';
+  return page('XtNews',"<h3>News categories</h3>"+filters()+"<hr><small class='tag' data-tag='#"+t+"'>#"+t+"</small><div id='xnl'>"+card('Loading...')+"</div>")};
+S.XtNewsLive=()=>{later('xnv',b=>list(b,'kind=eq.live&limit=50','No channel is live right now.'));return page('XtNewsLive',"<hr><div id='xnv'>"+card('Loading...')+"</div>")};
 
 /* ---- my channel ---- */
 async function studio(box){
@@ -73,7 +110,7 @@ async function studio(box){
   box.innerHTML=card('<b>'+esc(c.name)+' '+tick+'</b><small> @'+esc(c.handle)+'</small>')+
     card("<div class='fld'><label>Headline</label><input id='xnt' maxlength='160'></div><div class='fld'><label>Category</label><select id='xnc'>"+CATS.map(x=>"<option value='"+x[0]+"'>"+x[1]+" (#"+x[2]+")</option>").join('')+"</select></div><div class='fld'><label>Story</label><textarea id='xnb' rows='5' maxlength='4000'></textarea></div><div class='fld'><label>Photo or video (a video also plays in Reels)</label><input id='xnf' type='file' accept='image/*,video/*'></div><button class='btn' style='width:100%;padding:12px' data-do='publish' data-channel='"+esc(c.id)+"'>Publish news</button><button class='fol' style='width:100%;margin-top:10px' data-do='golive' data-channel='"+esc(c.id)+"'>Go live with this headline</button><small style='display:block;margin-top:8px;color:var(--mut)'>Live news is watch only: no comments or reactions.</small>");
 }
-S.XtNewsStudio=()=>{later('xns',studio);return "<div id='xns'>"+card('Loading...')+"</div>"};
+S.XtNewsStudio=()=>{later('xns',studio);return page('XtNewsStudio',"<hr><div id='xns'>"+card('Loading...')+"</div>")};
 const val=id=>($(id)&&$(id).value||'').trim();
 async function publish(channel){
   const headline=val('xnt'),body=val('xnb'),category=val('xnc'),file=$('xnf').files[0];
@@ -201,10 +238,11 @@ const ACT={
   watch:el=>openS('WatchMovie',0,el.dataset.id)
 };
 document.addEventListener('click',async ev=>{
-  const el=ev.target.closest&&ev.target.closest('[data-news],[data-cat],[data-tag],[data-go],[data-do]');
+  const el=ev.target.closest&&ev.target.closest('[data-all],[data-news],[data-cat],[data-tag],[data-go],[data-do]');
   if(!el||!ACT[el.dataset.do]&&el.dataset.do)return;
   try{
-    if(el.dataset.news)await open(el.dataset.news,el.dataset.id);
+    if(el.dataset.all){all=!all;openS('XtNews',1)}
+    else if(el.dataset.news)await open(el.dataset.news,el.dataset.id);
     else if('cat' in el.dataset){pick=el.dataset.cat;openS('XtNews',1)}
     else if(el.dataset.tag)tagSearch(el.dataset.tag);
     else if(el.dataset.go)openS(el.dataset.go);
