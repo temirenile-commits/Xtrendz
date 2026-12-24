@@ -17,6 +17,12 @@ python3 -m zipfile -e "xtrend-admin (3).zip" /tmp/xa || unzip -o "xtrend-admin (
 cp /tmp/xa/admin/index.html /tmp/xa/admin/workspaces.js /tmp/xa/admin/details.js admin/
 sed -i 's|src="workspaces.js"|src="/admin/workspaces.js"|;s|src="details.js"|src="/admin/details.js"|' admin/index.html
 grep -q 'src="/admin/details.js"' admin/index.html
+# Labelled, self-refreshing Overview charts (admin/charts.js), shown above the list.
+sed -i "s/^\( *\)extra='<div class=\"two\">'.*\$/\1extra=xtCharts(series,rpc);/" admin/live.js
+sed -i 's/+layout(recs\.map(x=>x\.r))+extra+/+extra+layout(recs.map(x=>x.r))+/' admin/live.js
+grep -q 'extra=xtCharts(series,rpc);' admin/live.js
+grep -q '+extra+layout(' admin/live.js
+echo '<script src="/admin/charts.js"></script>' >> admin/index.html
 echo '<script src="/admin/live.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
 # The app's Admin button opens /admin (runs after test-mode.sh, so this script loads last).
