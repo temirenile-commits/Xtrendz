@@ -42,3 +42,5 @@ echo '<script src="mention-setting.js"></script>' >> index.html
 echo '<script src="wallet.js"></script>' >> index.html
 # Real group creation and list.
 echo '<script src="groups.js"></script>' >> index.html
+# Shrink big photos and videos before they are uploaded.
+echo '<script src="compress.js"></script>' >> index.html
