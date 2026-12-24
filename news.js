@@ -42,6 +42,7 @@ const ago=t=>{const m=Math.max(1,Math.round((Date.now()-new Date(t))/60000));ret
 const label=r=>esc(r.channel.name)+' '+tick+' · '+esc(cat(r.category)[1])+' · '+ago(r.created_at);
 const attrs=r=>"data-news='"+esc(r.kind)+"' data-id='"+esc(r.kind==='live'?r.rtc_session_id:r.post_id)+"'";
 async function open(kind,id){
+  items((kind==='live'?'rtc_session_id':'post_id')+'=eq.'+encodeURIComponent(id)).then(([r])=>{if(r&&window.xtLearn)xtLearn('news',r.category,kind==='article'?1:2,r.id)}).catch(()=>{});
   if(kind==='live')return openS('LiveViewer',0,id);
   if(kind==='video')return openPostReel(id);
   if(!P(id))await XDB.loadFeed();
@@ -149,19 +150,13 @@ async function checkAds(){
 }
 setInterval(checkAds,3000);
 
-/* ---- home strip, Reels News tab and badge ---- */
+/* ---- Reels News tab and badge ---- */
 let reelNews=new Map(),reelAt=0;
 async function loadReelNews(force){
   if(!XDB.live()||(!force&&Date.now()-reelAt<60000))return;
   reelAt=Date.now();
   try{const rows=await items('kind=eq.video&limit=100');reelNews=new Map(rows.map(r=>[r.post_id,r]));if(RT2==='News')rl();else badge()}catch(e){}
 }
-async function strip(box){
-  const rows=await items('limit=8');
-  if(rows.length)box.innerHTML="<div class='xn-head'><b>News</b><span data-go='XtNews'>See all</span></div><div class='xn-strip'>"+rows.map(r=>"<div class='glass card' "+attrs(r)+"><b>"+(r.kind==='live'?'🔴 ':r.kind==='video'?'▶ ':'')+esc(r.headline)+"</b><br><small>"+label(r)+"</small></div>").join('')+"</div>";
-}
-const home=V.home;
-V.home=()=>{setTimeout(()=>{const b=$('xnhome');if(b&&XDB.live())strip(b).catch(()=>{})},40);return home().replace("<div class='ftabs'","<div id='xnhome'></div><div class='ftabs'")};
 const reels=V.reels;
 V.reels=()=>{setTimeout(()=>loadReelNews(true));return reels().replace(/(>Trending<\/span>)/,"$1<span class='sc"+(RT2==='News'?' on':'')+"' onclick='RT2=\"News\";openS(\"ReelsFeed\",1)'>News</span>")};
 const reelList=window.rlist;
@@ -173,6 +168,13 @@ function badge(){
     const d=document.createElement('div');d.className='xn-badge';d.dataset.go='XtNews';d.innerHTML='News · '+esc(n.channel.name)+' '+tick;info.prepend(d);
   });
 }
+/* a news Reel left on screen for a few seconds counts as watched */
+let watching='',since=0;
+setInterval(()=>{
+  const c=CUR==='ReelsFeed'&&document.querySelector('#rfx .rl.cur[data-i]'),r=c&&RLS[c.dataset.i],n=r&&reelNews.get(r.pid);
+  if(!n){watching='';return}
+  if(watching!==n.id){watching=n.id;since=Date.now()}else if(Date.now()-since>4000&&window.xtLearn)xtLearn('news',n.category,2,n.id);
+},1000);
 new MutationObserver(badge).observe(document.body,{childList:true,subtree:true});
 
 /* ---- admin review ---- */
@@ -209,5 +211,6 @@ document.addEventListener('click',async ev=>{
     else{el.disabled=true;try{await ACT[el.dataset.do](el)}finally{el.disabled=false}}
   }catch(e){toast(why(e))}
 });
+window.xtNews={CATS,items,thumb,row};
 buildNav();setAct(secOf(CUR));badges();
 })();

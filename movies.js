@@ -23,6 +23,8 @@ S.WatchMovie=id=>{later('xmw',async box=>{
   const [url,[who]]=await Promise.all([sign(m.video_path),XDB.rest('profiles?select=username&id=eq.'+m.uploader_id)]);
   box.innerHTML=(url?"<video controls playsinline controlslist='nodownload' src='"+esc(url)+"' style='width:100%;max-height:60vh;border-radius:16px;background:#000'></video>":card('The video could not be loaded.'))+
     card('<b>'+esc(m.title)+'</b><small> '+esc(m.genre)+(who?' · uploaded by @'+esc(who.username):'')+'</small><p>'+esc(m.synopsis)+'</p>');
+  const v=box.querySelector('video');
+  if(v)v.addEventListener('timeupdate',()=>{if(v.currentTime>=Math.min(10,(v.duration||10)/2)&&window.xtLearn)xtLearn('movie',m.genre,2,'movie'+m.id)});
 });return "<div id='xmw'>"+card('Loading...')+"</div>"};
 async function mine(box){
   const rows=await XDB.rest('movies?select=id,title,status&uploader_id=eq.'+AUTH.uid()+'&order=created_at.desc');
