@@ -60,6 +60,7 @@ const done=new WeakSet();
 window.addEventListener('change',async ev=>{
   const input=ev.target;
   if(!input||input.type!=='file'||!input.files)return;
+  if(input.id==='xmv')return; /* movies are uploaded as they are */
   if(done.has(ev))return;
   const picked=[...input.files];
   if(!picked.some(isBig))return;
