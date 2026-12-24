@@ -7,6 +7,6 @@ async function addFriend(name){
     toast('Friend request sent');
   }catch(e){toast(e.message||'Could not send friend request')}
 }
-/* engage.js wraps media.js, so it loads after every other script; then hub.js, profile.js, profile-polish.js, profile-routes.js, profile-manage.js, profile-counts.js and quote.js wrap in that order */
+/* engage.js wraps media.js, so it loads after every other script; then hub.js, profile.js, profile-polish.js, profile-routes.js, profile-manage.js and profile-counts.js wrap in that order */
 const xtScript=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onload=next;document.body.appendChild(s)};
-addEventListener('load',()=>xtScript('engage.js',()=>xtScript('hub.js',()=>xtScript('profile.js',()=>xtScript('profile-polish.js',()=>xtScript('profile-routes.js',()=>xtScript('profile-manage.js',()=>xtScript('profile-counts.js',()=>xtScript('quote.js')))))))));
+addEventListener('load',()=>xtScript('engage.js',()=>xtScript('hub.js',()=>xtScript('profile.js',()=>xtScript('profile-polish.js',()=>xtScript('profile-routes.js',()=>xtScript('profile-manage.js',()=>xtScript('profile-counts.js'))))))));
