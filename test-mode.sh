@@ -48,3 +48,5 @@ echo '<script src="compress.js"></script>' >> index.html
 echo '<script src="movie-ads.js"></script>' >> index.html
 # Video cover pictures, movie previews, news search and swipeable categories.
 echo '<script src="polish.js"></script>' >> index.html
+# Movies home screen.
+echo '<script src="movie-hub.js"></script>' >> index.html
