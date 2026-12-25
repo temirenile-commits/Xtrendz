@@ -229,7 +229,15 @@ const form=mode=>{
   "<div class='fld'><label class='sc' for='cpf'>"+ic('camera',15)+(mode?' Add a video or photos':' Add photos, video, or audio')+"</label><input id='cpf' type='file' accept='"+(mode?'image/*,video/*':'image/*,video/*,audio/*')+"' multiple onchange='cpFilesR()' style='display:none'><div id='cpfl'></div></div>"+
   "<small id='cpn' style='display:block;color:var(--mut)'></small><button class='btn' id='cpb' style='padding:13px;width:100%;margin-top:12px' onclick='cpPub()'>"+(mode?'Publish Reel':'Publish')+"</button>";
 };
-S.CreatePost=()=>form(false);
+S.CreatePost=id=>{
+  const html=form(false);
+  if(!id)return html;
+  const quoteId=String(id);
+  let out=html.replace("<div class='fld'><label>Post</label>","<div class='fld xtquote-commentary'><label>Your thoughts</label>");
+  out=out.replace("</div><div class='fld'><label>Audience</label>","</div>"+(window.xtQuoteCardHTML?window.xtQuoteCardHTML(quoteId):'')+`<input type='hidden' id='xtQuoteId' value='${String(quoteId).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}'><div class='fld'><label>Audience</label>`);
+  out=out.replace("onclick='cpPub()'>Publish</button>","onclick='cpPub()'>Publish Quote</button>");
+  return out;
+};
 S.CreateReel=()=>form(true);
 function previews(){
   const e=$('cpfl');if(!e)return;
@@ -300,7 +308,8 @@ window.cpPub=async()=>{
   publishing=true;b.disabled=true;b.textContent='Publishing...';
   let row=null;const made={media:[],paths:[]};
   try{
-    row=(await XDB.createPost(t,aud,{status:'processing',anonymous_mode:mode,anonymous_group_name:group,is_reel:asReel}))[0];
+    const quoteId=$('xtQuoteId')&&$('xtQuoteId').value||null;
+    row=(await XDB.createPost(t,aud,{status:'processing',anonymous_mode:mode,anonymous_group_name:group,is_reel:asReel,quoted_post_id:quoteId}))[0];
     if(!row)throw new Error('The post could not be created');
     for(let i=0;i<files.length;i++){
       const x=files[i],label='Uploading '+(files.length>1?(i+1)+' of '+files.length+' ':'');
