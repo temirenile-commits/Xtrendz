@@ -1,147 +1,85 @@
-/* Xtrendz repost and quote. Loaded after profile-counts.js. */
+/* Xtrendz quote repost UI. Loaded after the existing app, without replacing its components. */
 (()=>{
-const me=()=>AUTH.uid(),say=e=>toast((e&&e.message)||'Something went wrong');
-const get=p=>XDB.rest(p),inn=a=>'in.('+a.join(',')+')';
+'use strict';
+const esc=v=>typeof window.esc==='function'?window.esc(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cache=new Map();
 const css=document.createElement('style');
-css.textContent=`.xtov{position:fixed;inset:0;z-index:9999;background:#0008;display:flex;align-items:flex-end;justify-content:center}
-.xtsheet{width:100%;max-width:600px;max-height:90vh;overflow:auto;box-sizing:border-box;padding:16px;border-radius:20px 20px 0 0;background:#fff;color:#111}
-.xtsheet button,.xtsheet textarea,.xtsheet select{font:inherit;width:100%;box-sizing:border-box;margin-top:8px;padding:13px;border-radius:14px;border:1px solid #8886;background:#fff;color:#111}
-.xtsheet button.main{background:#1b2438;color:#fff}
-.xtq{display:block;border:1px solid #8886;border-radius:14px;padding:10px;margin:8px 0;cursor:pointer;text-align:left;overflow-wrap:anywhere}
-.xtq i{display:inline-block;width:22px;height:22px;border-radius:50%;background:#687d9c center/cover no-repeat;vertical-align:middle;margin-right:6px}
-.xtq p{margin:6px 0 0;white-space:pre-wrap}.xtq img,.xtq video{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:8px}
-.xtrp{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}`;
+css.textContent=`.xtquoted{display:block;border:1px solid var(--bd,#444);border-radius:14px;padding:12px;margin:10px 0;overflow:hidden;overflow-wrap:anywhere;cursor:pointer;color:inherit;text-align:left}.xtquoted:hover{border-color:#71809a}.xtquoted-head{display:flex;align-items:center;gap:9px;min-width:0}.xtquoted-avatar{width:36px;height:36px;border-radius:50%;background:#343943 center/cover no-repeat;flex:none}.xtquoted-author{min-width:0}.xtquoted-author b,.xtquoted-author small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xtquoted-author small,.xtquoted-time{color:var(--mut,#999);font-size:12px}.xtquoted-text{margin:9px 0 0;white-space:pre-wrap;line-height:1.45}.xtquoted-media{display:grid;gap:6px;margin-top:9px}.xtquoted-media img,.xtquoted-media video{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:10px;background:#17191d}.xtquoted-unavailable{color:var(--mut,#999);font-size:13px}.xtquote-commentary{margin-bottom:8px}`;
 document.head.appendChild(css);
-
-/* ---- the original post, shown inside a quote ---- */
-const originals={};
+const get=path=>XDB.rest(path);
 function original(id){
-  return originals[id]||(originals[id]=get('feed_posts?select=id,body,author_username,author_display_name,author_avatar_url,anonymous_mode,media&status=eq.published&id=eq.'+id).then(r=>r[0]||null).catch(e=>{delete originals[id];throw e}));
+  const key=String(id);
+  if(!cache.has(key))cache.set(key,get('feed_posts?select=id,body,created_at,author_username,author_display_name,author_avatar_url,anonymous_mode,media&status=eq.published&id=eq.'+encodeURIComponent(key)).then(rows=>rows[0]||null).catch(e=>{cache.delete(key);throw e}));
+  return cache.get(key);
 }
-function embed(id){
-  const box=document.createElement('div');box.className='xtq';box.textContent='Loading quoted post...';
-  original(id).then(async o=>{
-    if(!o){box.textContent='This post is not available';return}
-    const anon=o.anonymous_mode&&o.anonymous_mode!=='none',url=o.author_avatar_url;
-    const pic=document.createElement('i'),name=document.createElement('b'),text=document.createElement('p');
-    if(!anon&&url&&!/["\\\s]/.test(url))pic.style.backgroundImage='url("'+url+'")';
-    name.textContent=anon?'Anonymous':(o.author_display_name||o.author_username||'Someone')+' @'+(o.author_username||'');
-    text.textContent=o.body||'';box.replaceChildren(pic,name,text);
-    const list=Array.isArray(o.media)?o.media:[],m=list.find(x=>/^image/.test(x.mime_type))||list.find(x=>/^video/.test(x.mime_type));
-    if(!m)return;
-    const video=/^video/.test(m.mime_type),n=document.createElement(video?'video':'img'),src=await XDB.mediaUrl(m);
-    if(video){n.muted=true;n.playsInline=true;n.preload='metadata';n.src=src+'#t=0.1'}else{n.src=src;n.alt='Quoted post photo'}
-    box.appendChild(n);
-  }).catch(()=>{box.textContent='Could not load the quoted post'});
-  box.onclick=e=>{e.stopPropagation();close();openS('Comments',0,id)};
-  return box;
-}
-
-/* ---- the menu and the quote composer ---- */
-let over=null;
-const close=()=>{if(over)over.remove();over=null};
-function sheet(){
-  close();
-  over=document.createElement('div');over.className='xtov';
-  over.onclick=e=>{e.stopPropagation();if(e.target===over)close()};
-  const s=document.createElement('div');s.className='xtsheet';over.appendChild(s);document.body.appendChild(over);
-  return s;
-}
-const button=(box,label,run,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;
-  b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await run(b)}catch(e){say(e)}b.disabled=false};box.appendChild(b);return b};
-async function menu(id){
-  if(!XDB.live())return toast('Sign in to repost');
-  const q='post_reposts?post_id=eq.'+id+'&user_id=eq.'+me();
-  const had=(await get(q+'&select=post_id')).length>0;
-  const s=sheet();
-  button(s,had?'Undo repost':'Repost',async()=>{
-    if(had)await XDB.rest(q,'DELETE',undefined,'return=minimal');
-    else await XDB.rest('post_reposts','POST',{post_id:id,user_id:me()},'return=minimal');
-    const p=P(id);if(p){p.rpd=!had;p.rp=p.rp||0}
-    asked=0;close();toast(had?'Repost removed':'Reposted');
-  },'main');
-  button(s,'Quote',()=>composer(id));
-  button(s,'Cancel',close);
-}
-function composer(id){
-  const s=sheet();
-  const text=document.createElement('textarea');text.rows=4;text.maxLength=10000;text.placeholder='Add your thoughts...';
-  const aud=document.createElement('select');
-  [['public','Public'],['followers','Followers'],['friends','Friends']].forEach(([v,l])=>aud.add(new Option(l,v)));
-  s.append(text,embed(id),aud);
-  button(s,'Post quote',async()=>{
-    const body=text.value.trim();if(!body)return toast('Write something first');
-    const [row]=await XDB.createPost(body,aud.value,{status:'processing',anonymous_mode:'none',is_reel:false,quoted_post_id:id});
-    if(!row)throw new Error('The quote could not be created');
-    try{await XDB.rest('posts?id=eq.'+row.id,'PATCH',{status:'published'},'return=minimal')}
-    catch(e){await XDB.rest('posts?id=eq.'+row.id,'DELETE',undefined,'return=minimal').catch(()=>{});throw e}
-    close();toast('Quote posted');
-    await XDB.loadFeed();openS('HomeFeed');
-  },'main');
-  button(s,'Cancel',close);
-}
-
-/* take over the repost icon: on posts it sits just before the like icon, on reels it is third down */
-window.addEventListener('click',e=>{
-  if(!XDB.live()||!e.target.closest||e.target.closest('.xtov,.fsv'))return;
-  let id=null;
-  const reel=e.target.closest('#rfx .rl[data-i]');
-  if(reel){
-    const items=[...reel.querySelectorAll('.rside .ra:not(.xteye)')];
-    if(items[2]&&items[2].contains(e.target))id=RLS[reel.dataset.i].pid;
-  }else{
-    for(let row=e.target.parentElement;row&&!id;row=row.parentElement){
-      const like=row.querySelector(':scope > [onclick^="likeP("], :scope > * > [onclick^="likeP("]');
-      if(!like)continue;
-      const icons=[...row.querySelectorAll('svg')],h=icons.findIndex(s=>like.contains(s));
-      if(h>0){let item=icons[h-1];while(item.parentElement!==row)item=item.parentElement;
-        const m=like.getAttribute('onclick').match(/[0-9a-f-]{36}/);
-        if(m&&!item.contains(like)&&item.contains(e.target))id=m[0]}
-      break;
-    }
-  }
-  if(!id)return;
-  e.stopPropagation();e.preventDefault();menu(id).catch(say);
-},true);
-
-/* ---- show quotes and "reposted by" on the cards ---- */
-const info={};let asked=0,busy=false;
-async function load(ids){
-  if(busy||(Date.now()-asked<15000&&ids.every(id=>info[id])))return;
-  if(Date.now()-asked<3000)return;
-  busy=true;asked=Date.now();
+function cardHTML(id){return `<div class="xtquoted" data-quoted-id="${esc(id)}" role="link" tabindex="0" aria-label="Open quoted post" onclick="event.stopPropagation();window.xtOpenQuotedPost(this.dataset.quotedId)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();window.xtOpenQuotedPost(this.dataset.quotedId)}"><span class="xtquoted-unavailable">Loading original post…</span></div>`}
+async function hydrate(box){
+  const id=box.dataset.quotedId;if(!id||box.dataset.loading)return;
+  box.dataset.loading='1';
   try{
-    const [posts,reposts]=await Promise.all([
-      get('posts?select=id,quoted_post_id&id='+inn(ids)),
-      get('post_reposts?select=post_id,user_id&post_id='+inn(ids)+'&order=created_at.desc&limit=1000')]);
-    const users=[...new Set(reposts.map(r=>r.user_id))].filter(u=>u!==me()).slice(0,100);
-    const people=users.length?await get('profiles?select=id,username&id='+inn(users)):[];
-    ids.forEach(id=>{
-      const r=reposts.filter(x=>x.post_id===id),mine=r.some(x=>x.user_id===me());
-      const other=people.find(p=>r.some(x=>x.user_id===p.id)),rest=r.length-1;
-      const who=mine?'You':other?'@'+other.username:'';
-      info[id]={quote:(posts.find(p=>p.id===id)||{}).quoted_post_id||null,by:who?'\u21bb '+who+(rest>0?' and '+rest+' more':'')+' reposted':''};
-    });
-  }catch(e){console.warn(e)}
-  busy=false;
+    const post=await original(id);
+    if(!box.isConnected)return;
+    if(!post){box.replaceChildren(Object.assign(document.createElement('span'),{className:'xtquoted-unavailable',textContent:'Original post is unavailable.'}));return}
+    const anonymous=post.anonymous_mode&&post.anonymous_mode!=='none';
+    const head=document.createElement('div');head.className='xtquoted-head';
+    const avatar=document.createElement('span');avatar.className='xtquoted-avatar';
+    if(!anonymous&&post.author_avatar_url&&!/["\\\s]/.test(post.author_avatar_url))avatar.style.backgroundImage='url("'+post.author_avatar_url.replace(/[()]/g,'')+'")';
+    const byline=document.createElement('span');byline.className='xtquoted-author';
+    const name=document.createElement('b');name.textContent=anonymous?'Anonymous':(post.author_display_name||post.author_username||'Original author');
+    const handle=document.createElement('small');handle.textContent=(anonymous?'':post.author_username?'@'+post.author_username+' · ':'')+(typeof timeAgo==='function'?timeAgo(post.created_at):'Original post');
+    byline.append(name,handle);head.append(avatar,byline);
+    const contents=[head];
+    if(post.body){const text=document.createElement('p');text.className='xtquoted-text';text.textContent=post.body;contents.push(text)}
+    const media=Array.isArray(post.media)?post.media:[];
+    if(media.length){const grid=document.createElement('div');grid.className='xtquoted-media';
+      for(const item of media.slice(0,4)){
+        try{
+          const url=await XDB.mediaUrl(item);if(!url)continue;
+          const video=/^video\//i.test(item.mime_type||'');const node=document.createElement(video?'video':'img');node.src=url;
+          if(video){node.muted=true;node.playsInline=true;node.preload='metadata';node.setAttribute('aria-label','Quoted video')}
+          else{node.alt='Original post image';node.loading='lazy'}
+          grid.appendChild(node);
+        }catch(e){/* Keep the original text and show remaining media if an item is unavailable. */}
+      }
+      if(grid.childNodes.length)contents.push(grid);
+    }
+    box.replaceChildren(...contents);
+  }catch(e){if(box.isConnected){box.replaceChildren(Object.assign(document.createElement('span'),{className:'xtquoted-unavailable',textContent:'Original post is unavailable.'}))}}
 }
-function paint(){
-  if(!XDB.live())return;
-  const ids=[];
-  document.querySelectorAll('[onclick^="likeP("]').forEach(like=>{
-    if(like.closest('.fsv,.rl,.xtov'))return;
-    const m=like.getAttribute('onclick').match(/[0-9a-f-]{36}/),row=like.closest('.acts')||like.parentElement;
-    if(!m||!row||!row.parentElement)return;
-    const id=m[0],card=row.parentElement,i=info[id];ids.push(id);
-    if(!i)return;
-    if(i.quote&&!card.querySelector(':scope > .xtq'))row.before(embed(i.quote));
-    let label=card.querySelector(':scope > .xtrp');
-    if(i.by){
-      if(!label){label=document.createElement('small');label.className='xtrp';card.prepend(label)}
-      if(label.textContent!==i.by)label.textContent=i.by;
-    }else if(label)label.remove();
-  });
-  if(ids.length)load([...new Set(ids)]);
-}
-setInterval(paint,1000);
+function paint(root=document){root.querySelectorAll('.xtquoted[data-quoted-id]:not([data-loading])').forEach(hydrate)}
+const obs=new MutationObserver(()=>paint());
+obs.observe(document.documentElement,{childList:true,subtree:true});
+window.xtQuoteCardHTML=cardHTML;
+window.xtOpenQuotedPost=async id=>{
+  const key=String(id||'');if(!key)return;
+  try{
+    let post=POSTS.find(p=>String(p.dbid||'')===key);
+    if(!post){
+      const rows=await XDB.rest('feed_posts?select=id,author_id,body,audience,created_at,author_username,author_display_name,author_avatar_url,anonymous_mode,is_reel,media&status=eq.published&id=eq.'+encodeURIComponent(key)+'&limit=1');
+      const row=rows[0];if(!row)return toast('Original post is unavailable.');
+      const first=Array.isArray(row.media)?row.media[0]:null;if(first){try{first.url=await XDB.mediaUrl(first)}catch(e){first.url=''}}
+      const numeric=POSTS.map(p=>Number(p.id)).filter(Number.isFinite),nextId=Math.max(0,...numeric)+1;
+      const video=first&&String(first.mime_type||'').startsWith('video/');
+      post={id:nextId,dbid:row.id,by:row.author_display_name||'Anonymous',username:row.author_username||'anonymous',avatar:row.author_avatar_url||'',own:row.author_id===AUTH.uid(),vf:0,tm:typeof timeAgo==='function'?timeAgo(row.created_at):'',aud:String(row.audience||'public').replace(/^./,x=>x.toUpperCase()),tx:row.body||'',anonymous:row.anonymous_mode&&row.anonymous_mode!=='none',isReel:!!row.is_reel,quoted:null,media:first,m:first?{t:video?'vid':'img',r:video?'16/9':'4/5',g:0,url:first.url,d:'',media_id:first.media_id,bucket_id:first.bucket_id,object_path:first.object_path}:null,lk:0,liked:false,cm:0,rp:0,rpd:false};
+      POSTS.unshift(post);
+    }
+    openS('Comments',0,post.id);
+  }catch(e){toast(e.message||'Could not open original post')}
+};
+window.xtOpenQuoteComposer=id=>{
+  if(!XDB.live())return toast('Sign in to quote a post');
+  const post=P(id);if(!post||!post.dbid)return toast('This post is not available to quote');
+  openS('CreatePost',0,String(post.dbid));
+};
+const create=S.CreatePost;
+if(typeof create==='function')S.CreatePost=function(id){
+  const html=create.call(this);
+  if(!id)return html;
+  const quoteId=String(id);
+  let out=html.replace("<div class='fld'><label>Post</label>","<div class='fld xtquote-commentary'><label>Your thoughts</label>");
+  out=out.replace("</div><div class='fld'><label>Audience</label>","</div>"+cardHTML(quoteId)+`<input type='hidden' id='xtQuoteId' value='${esc(quoteId)}'><div class='fld'><label>Audience</label>`);
+  out=out.replace("onclick='cpPub()'>Publish</button>","onclick='cpPub()'>Publish Quote</button>");
+  return out;
+};
+paint();
 })();
