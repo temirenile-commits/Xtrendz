@@ -54,3 +54,6 @@ echo '<script src="movie-hub.js"></script>' >> index.html
 echo '<script src="transfer-news.js"></script>' >> index.html
 # Reels header: Discover matches the other tabs; Reels opens on For you.
 echo '<script src="reels-tabs.js"></script>' >> index.html
+# Group wallet alerts and two-person transfers on the group info screen.
+echo '<script src="group-wallet.js"></script>' >> index.html
+echo '<script src="group-signers.js"></script>' >> index.html
