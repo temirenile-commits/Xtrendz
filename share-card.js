@@ -28,14 +28,16 @@ async function collect(id,deep){
   const links=all.length?await get('post_media?select=media_id,sort_order&post_id=eq.'+enc(id)):[];
   const sort=m=>(links.find(l=>l.media_id===m.media_id)||{}).sort_order||0;
   const items=await Promise.all(all.filter(m=>sort(m)<POSTER).sort((a,b)=>sort(a)-sort(b)).map(async m=>{
-    const type=kind(m);let img=null;
+    const type=kind(m);let img=null,video='';
     if(type==='img')img=await picture(await sign(m));
     if(type==='vid'){
       const p=all.find(x=>sort(x)===POSTER+sort(m));
+      video=await sign(m);
       if(p)img=await picture(await sign(p));
-      if(!img)img=await frame(await sign(m));
+      if((!img||isDark(img))&&window.xtFrame){const bright=await picture(await window.xtFrame(video));if(bright&&!isDark(bright))img=bright}
+      if(!img)img=await frame(video);
     }
-    return {type,img};
+    return {type,img,video};
   }));
   const anon=!!row.anonymous_mode&&row.anonymous_mode!=='none';
   let quoted=null;
@@ -48,6 +50,11 @@ async function collect(id,deep){
     handle:anon?'':row.author_username?'@'+row.author_username:'',
     avatar:anon?null:await picture(row.author_avatar_url),
     date:new Date(row.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+}
+
+function isDark(img){
+  try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(img,0,0,16,16);
+    const d=x.getImageData(0,0,16,16).data;let sum=0;for(let i=0;i<d.length;i+=4)sum+=d[i]+d[i+1]+d[i+2];return sum/768<12}catch(e){return false}
 }
 
 /* ---- drawing ---- */
@@ -105,6 +112,7 @@ function postCard(c,p,x,y,w,t){
       c.fillText(m.type==='aud'?'♫  Audio on Xtrendz':m.type==='vid'?'▶  Video on Xtrendz':'Picture on Xtrendz',left+32,at+72)}
     c.restore();
     if(m.img&&m.type==='vid')play(c,left+inner/2,at+h/2);
+    if(m.type==='vid'&&p.slot===undefined)p.slot={x:left,y:at,w:inner,h,r:24,url:m.video};
     at+=h;
   });
   if(p.quoted){
@@ -122,7 +130,8 @@ function reelCard(c,p,x,y,w){
   c.fillStyle='#2a2838';c.fillRect(left,top,inner,h);
   if(m)cover(c,m.img,left,top,inner,h);
   c.restore();
-  if(p.items.some(i=>i.type==='vid'))play(c,left+inner/2,top+h/2);
+  const v=p.items.find(i=>i.type==='vid');
+  if(v){play(c,left+inner/2,top+h/2);p.slot={x:left,y:top,w:inner,h,r:28,url:v.video}}
   let at=header(c,p,left,top+h+32,inner,'#fff','#b9b7c9')+16;
   at=writing(c,p.text,left,at,inner,34,'#fff');
   return at+PAD;
@@ -177,7 +186,7 @@ async function fill(shot){
     holder.style.background=pic?'url("'+pic+'") center/cover no-repeat':'#222';
     const mark=document.createElement('div');mark.textContent='\u25b6';
     mark.style.cssText='position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font:22px/52px sans-serif;text-align:center';
-    holder.appendChild(mark);node.replaceWith(holder);
+    holder.appendChild(mark);holder.setAttribute('data-xtv',v.src);node.replaceWith(holder);
   }
   for(const node of [shot.el,...shot.el.querySelectorAll('*')]){
     if(node.tagName==='IMG'){const d=await dataUrl(node.getAttribute('src'));node.removeAttribute('srcset');node.removeAttribute('loading');
@@ -185,6 +194,13 @@ async function fill(shot){
     else if(node.style&&node.style.backgroundImage.includes('url('))node.style.backgroundImage=await inlineUrls(node.style.backgroundImage);
   }
   return shot;
+}
+/* the wallpaper is a layer of its own behind the app, with a dark wash over it */
+function wallpaper(){
+  const el=document.getElementById('wp');
+  if(!el||!document.body.classList.contains('wp'))return null;
+  const found=/url\("([^"]+)"\)/.exec(getComputedStyle(el).backgroundImage);
+  return found?{url:found[1],wash:getComputedStyle(el,'::after').backgroundColor}:null;
 }
 /* lets the browser lay out the copied HTML and draws the result */
 async function paint(canvas,nodes,w,h){
@@ -211,21 +227,26 @@ function theme(){
 }
 /* what the sharer is looking at when they tap Share */
 function look(card){
-  const out={theme:theme(),layers:backdrop(card?card.parentElement:document.getElementById('main')||document.body),shot:null};
+  const out={theme:theme(),wall:wallpaper(),layers:backdrop(card?card.parentElement:document.getElementById('main')||document.body),shot:null};
   if(card)try{out.shot=snapshot(card)}catch(e){console.warn(e)}
   return out;
 }
 
 async function background(c,seen,w,h){
   c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  if(seen.wall){
+    const img=await picture(seen.wall.url);
+    if(img){cover(c,img,0,0,w,h);c.fillStyle=seen.wall.wash;c.fillRect(0,0,w,h);return}
+  }
   if(!seen.layers.length)return;
   /* drawn at phone size, then enlarged, so patterns keep their scale */
   const back=document.createElement('canvas');back.width=w;back.height=h;
   try{await paint(back,await layerNodes(seen.layers),w/3,h/3);c.drawImage(back,0,0)}
   catch(e){console.warn(e);seen.layers.forEach(l=>{c.fillStyle=l.color;c.fillRect(0,0,w,h)})}
 }
-const toFile=(canvas,p)=>new Promise((ok,no)=>canvas.toBlob(b=>b?ok(new File([b],'xtrendz-'+(p.reel?'reel':'post')+'-'+p.id+'.jpg',{type:'image/jpeg'})):no(new Error('Could not create the card')),'image/jpeg',.92));
 async function render(p,seen){
+  p.slot=undefined;
+  if(p.quoted)p.quoted.slot=undefined;
   /* the real card from the screen, when it shows the whole post */
   const shot=!p.reel&&seen.shot;
   if(shot&&shot.w&&shot.text.includes(p.text.replace(/\s+/g,''))){
@@ -234,13 +255,16 @@ async function render(p,seen){
       const scale=Math.min(3.2,(W-80)/shot.w),cardW=shot.w*scale;
       /* measure after unfolding any shortened text */
       const probe=document.createElement('div');probe.style.cssText='position:fixed;left:-10000px;top:0;width:'+shot.w+'px';probe.appendChild(shot.el);document.body.appendChild(probe);
-      const cardH=shot.el.getBoundingClientRect().height;probe.remove();
+      const outer=shot.el.getBoundingClientRect(),cardH=outer.height,held=shot.el.querySelector('[data-xtv]');
+      const at=held&&{x:held.getBoundingClientRect().left-outer.left,y:held.getBoundingClientRect().top-outer.top,w:held.offsetWidth,h:held.offsetHeight,url:held.getAttribute('data-xtv')};
+      probe.remove();
       const canvas=document.createElement('canvas');canvas.width=W;canvas.height=Math.max(1920,Math.ceil(cardH*scale)+200);
       const c=canvas.getContext('2d');await background(c,seen,W,canvas.height);
       const layer=document.createElement('canvas');layer.width=Math.round(cardW);layer.height=Math.ceil(cardH*scale);
       await paint(layer,[shot.el],shot.w,cardH);
-      c.drawImage(layer,Math.round((W-layer.width)/2),Math.round((canvas.height-layer.height)/2));
-      return await toFile(canvas,p);
+      const left=Math.round((W-layer.width)/2),top=Math.round((canvas.height-layer.height)/2);
+      c.drawImage(layer,left,top);
+      return {canvas,slot:at&&{x:left+at.x*scale,y:top+at.y*scale,w:at.w*scale,h:at.h*scale,r:14*scale,url:at.url}};
     }catch(e){console.warn('copying the card failed, drawing it instead',e)}
   }
   const draw=p.reel?reelCard:postCard,w=p.reel?760:960,x=(W-w)/2,t=seen.theme;
@@ -253,7 +277,60 @@ async function render(p,seen){
   c.fillStyle=p.reel?'#15132a':t.card;round(c,x,y,w,tall,40);c.fill();c.restore();
   draw(c,p,x,y,w,t);
   c.fillStyle=p.reel?'#9d8cff':'#7b5fd9';c.font='700 30px '+FONT;c.fillText(p.reel?'Xtrendz Reel':'Xtrendz',x+PAD,y+tall-34);
-  return toFile(canvas,p);
+  return {canvas,slot:p.slot};
+}
+
+/* ---- a card holding a video is recorded as a real video ---- */
+const LIMIT=60;
+const videoType=()=>window.MediaRecorder&&['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+let sound=null;
+/* must be woken by a tap, so this runs as the share sheet opens */
+function wake(){try{sound=sound||new (window.AudioContext||window.webkitAudioContext)();sound.resume()}catch(e){}}
+async function record_video(still,slot,type,progress){
+  const v=document.createElement('video');v.crossOrigin='anonymous';v.playsInline=true;v.preload='auto';v.src=slot.url.split('#')[0];
+  await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('The video took too long to load')),30000);
+    v.onloadeddata=()=>{clearTimeout(t);ok()};v.onerror=()=>{clearTimeout(t);no(new Error('The video could not be loaded'))}});
+  const k=Math.min(720/still.width,1280/still.height),out=document.createElement('canvas');
+  out.width=Math.round(still.width*k/2)*2;out.height=Math.round(still.height*k/2)*2;
+  const c=out.getContext('2d'),f=out.width/still.width,x=slot.x*f,y=slot.y*f,w=slot.w*f,h=slot.h*f;
+  const paintFrame=()=>{
+    c.drawImage(still,0,0,out.width,out.height);
+    c.save();round(c,x,y,w,h,slot.r*f);c.clip();c.fillStyle='#000';c.fillRect(x,y,w,h);
+    const s=Math.min(w/v.videoWidth,h/v.videoHeight),dw=v.videoWidth*s,dh=v.videoHeight*s;
+    if(dw)c.drawImage(v,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+    c.restore();
+  };
+  paintFrame();
+  const stream=out.captureStream(30);
+  let source=null;
+  if(sound&&sound.state==='running'){
+    const to=sound.createMediaStreamDestination();source=sound.createMediaElementSource(v);source.connect(to);
+    to.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }else v.muted=true;
+  const chunks=[],recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2500000});
+  recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const stopped=new Promise(ok=>recorder.onstop=ok);
+  try{await v.play()}catch(e){v.muted=true;await v.play()}
+  recorder.start(1000);
+  const length=Math.min(isFinite(v.duration)?v.duration:LIMIT,LIMIT);
+  await new Promise(done=>{
+    const began=Date.now(),timer=setInterval(()=>{
+      paintFrame();progress(Math.min(99,Math.round(v.currentTime/length*100)));
+      if(v.ended||v.currentTime>=LIMIT||Date.now()-began>(length+20)*1000){clearInterval(timer);done()}
+    },33);
+  });
+  v.pause();recorder.stop();await stopped;stream.getTracks().forEach(t=>t.stop());if(source)source.disconnect();
+  return new Blob(chunks,{type:type.split(';')[0]});
+}
+async function build(p,seen,progress){
+  const made=await render(p,seen),name='xtrendz-'+(p.reel?'reel':'post')+'-'+p.id;
+  const type=made.slot&&made.slot.url&&videoType();
+  if(type){
+    try{const blob=await record_video(made.canvas,made.slot,type,progress);
+      return new File([blob],name+(blob.type==='video/mp4'?'.mp4':'.webm'),{type:blob.type})}
+    catch(e){console.warn(e);toast('Could not make the video, so a picture is shared instead')}
+  }
+  return new Promise((ok,no)=>made.canvas.toBlob(b=>b?ok(new File([b],name+'.jpg',{type:'image/jpeg'})):no(new Error('Could not create the card')),'image/jpeg',.92));
 }
 
 /* ---- where it goes ---- */
@@ -266,7 +343,7 @@ async function toStory(file,audience,postId){
 }
 async function toChat(file,conversation){
   const media=await XDB.uploadFile('message-attachments',file,'message',null,'private');
-  const [msg]=await XDB.rest('messages','POST',{conversation_id:conversation,sender_id:AUTH.uid(),kind:'image',body:file.name,client_message_id:'share-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
+  const [msg]=await XDB.rest('messages','POST',{conversation_id:conversation,sender_id:AUTH.uid(),kind:file.type.startsWith('video/')?'video':'image',body:file.name,client_message_id:'share-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
   try{await XDB.rest('message_attachments','POST',{message_id:msg.id,storage_path:media.object_path,file_name:file.name,mime_type:file.type,byte_size:file.size},'return=minimal')}
   catch(e){await XDB.rest('messages?id=eq.'+msg.id,'DELETE',undefined,'return=minimal').catch(()=>{});throw e}
 }
@@ -378,22 +455,25 @@ window.sharePost=id=>{
   const tappedCard=tapped&&tapped.button.isConnected&&String(tapped.button.getAttribute('onclick')).includes(String(id))?tapped.card:null;
   tapped=null;
   const seen=look(tappedCard);
+  wake();
   const back=open=h('div','xsh-back'),sheet=h('div','xsh');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
   sheet.innerHTML="<div class='xsh-grip'></div><div class='xsh-head'><b>Share post</b><button class='xsh-x' aria-label='Close'>×</button></div><div class='xsh-sub'>Share this post with your friends or across other platforms.</div>";
   const main=h('div'),panel=h('div');panel.hidden=true;
   const box=h('div','xsh-prev',"<div class='xsh-who'><div class='xsh-av'></div><div><div class='xsh-line'></div><div class='xsh-line s'></div></div></div><div class='xsh-inner'><div class='xsh-media'>"+ICON.image+"</div><div class='xsh-bar' style='width:90%'></div><div class='xsh-bar' style='width:75%'></div><div class='xsh-bar' style='width:85%'></div><div class='xsh-note'>Original post preview</div></div>");
-  main.appendChild(box);sheet.append(main,panel);back.appendChild(sheet);document.body.appendChild(back);
+  const status=h('div','xsh-sub');status.hidden=true;
+  main.appendChild(box);sheet.append(status,main,panel);back.appendChild(sheet);document.body.appendChild(back);
   back.onclick=e=>{if(e.target===back)close()};sheet.querySelector('.xsh-x').onclick=close;
 
   const post=collect(id,true).then(p=>{if(!p)throw new Error('This post is not available.');return p});
   let card=null;
-  const makeCard=()=>card||(card=post.then(p=>render(p,seen)).catch(e=>{card=null;throw e}));
+  const makeCard=()=>card||(card=post.then(p=>build(p,seen,n=>{status.textContent='Making your video… '+n+'%. Keep this screen open.';status.hidden=false})).then(f=>{status.hidden=true;return f}).catch(e=>{card=null;throw e}));
   const allowed=p=>p.own||(p.audience==='public'&&(!p.quoted||p.quoted.own||p.quoted.audience==='public'));
   post.then(p=>{
     if(open!==back)return;
     preview(box,p);
     if(p.reel){sheet.querySelector('.xsh-head b').textContent='Share reel';sheet.querySelector('.xsh-sub').textContent='Share this reel with your friends or across other platforms.'}
-    if(allowed(p))makeCard().catch(e=>console.warn(e));
+    /* pictures are quick to prepare ahead; a video is recorded once a destination is tapped */
+    if(allowed(p)&&!p.items.some(i=>i.type==='vid'))makeCard().catch(e=>console.warn(e));
   }).catch(e=>{console.warn(e);if(open===back){box.textContent=e.message||'Could not load this post.'}});
 
   const run=fn=>async function(){
@@ -466,11 +546,12 @@ async function openOriginal(id){
     if(r.is_reel)openPostReel(id);else openS('Comments',0,id);
   }catch(e){toast(e.message||'Could not open the post')}
 }
-const CARD=/^xtrendz-(?:post|reel)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/i;
+const CARD=/^xtrendz-(?:post|reel)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(?:jpg|mp4|webm)$/i;
 const bubble=window.bub;
 if(bubble)window.bub=(x,i)=>{
   const out=bubble(x,i),m=x&&!x.del&&x.a&&CARD.exec(String(x.a[1]));
   if(!m)return out;
+  if(out.includes('</video>'))return out.replace('</video>',"</video><a href='#' data-xtpost='"+m[1]+"' style='display:block;margin-top:4px;color:inherit'><small>View original</small></a>");
   return out.replace(/<a href='[^']*' target='_blank' onclick='event\.stopPropagation\(\)'>([\s\S]*?)<\/a>/,(all,img)=>"<a href='#' data-xtpost='"+m[1]+"' style='display:block;color:inherit'>"+img+"<small style='display:block;margin-top:4px'>Tap to view the original</small></a>");
 };
 document.addEventListener('click',e=>{
