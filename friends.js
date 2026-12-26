@@ -9,5 +9,5 @@ async function addFriend(name){
 }
 /* engage.js wraps media.js, so it loads after every other script; the rest wrap in order. quote.js comes last: it arrives with the repost-quote branch */
 const xtScript=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onload=next;document.body.appendChild(s)};
-const xtChain=['engage.js','hub.js','profile.js','profile-polish.js','profile-routes.js','profile-manage.js','profile-counts.js','news.js','movies.js','home-mix.js','admin-link.js','badges.js','quote.js','quote-fix.js','podcasts.js','podcasts-more.js','podcasts-ui.js','podcasts-entry.js'];
+const xtChain=['engage.js','hub.js','profile.js','profile-polish.js','profile-routes.js','profile-manage.js','profile-counts.js','news.js','movies.js','home-mix.js','admin-link.js','badges.js','quote.js','quote-fix.js','podcasts.js','podcasts-more.js','podcasts-ui.js','podcasts-entry.js','seller.js'];
 addEventListener('load',()=>{const next=i=>{if(xtChain[i])xtScript(xtChain[i],()=>next(i+1))};next(0)});
