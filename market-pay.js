@@ -1,5 +1,7 @@
 /* Payment method choices at checkout. Only the wallet takes payments until a provider is connected. */
 (()=>{
+/* seller shop: no empty banner above the profile picture */
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#xshop>.glass:first-child{display:none}#xshop .xs-av{margin:8px auto!important}'}));
 const WAYS=[['Xtrend Wallet','Pay now with your balance',true],['Card','Coming soon'],['Bank transfer','Coming soon'],['Pay on delivery','Coming soon']];
 function add(){
   const pin=$('pdP');if(!pin||$('pdPay'))return;
