@@ -139,14 +139,15 @@ function render(p){
   if(!p.reel){c.strokeStyle='#e3e3ea';c.lineWidth=2;round(c,x,y,w,tall,40);c.stroke()}
   draw(c,p,x,y,w);
   c.fillStyle=p.reel?'#9d8cff':'#7b5fd9';c.font='700 30px '+FONT;c.fillText(p.reel?'Xtrendz Reel':'Xtrendz',x+PAD,y+tall-34);
-  return new Promise((ok,no)=>canvas.toBlob(b=>b?ok(new File([b],'xtrendz-'+(p.reel?'reel':'post')+'-'+Date.now()+'.jpg',{type:'image/jpeg'})):no(new Error('Could not create the card')),'image/jpeg',.9));
+  return new Promise((ok,no)=>canvas.toBlob(b=>b?ok(new File([b],'xtrendz-'+(p.reel?'reel':'post')+'-'+p.id+'.jpg',{type:'image/jpeg'})):no(new Error('Could not create the card')),'image/jpeg',.9));
 }
 
 /* ---- where it goes ---- */
 const link=p=>location.origin+'/?post='+p.id;
 const record=p=>XDB.rest('post_shares?on_conflict=post_id,user_id','POST',{post_id:p.id,user_id:AUTH.uid()},'resolution=ignore-duplicates,return=minimal').catch(e=>console.warn(e));
-async function toStory(file,audience){
-  const media=await XDB.uploadFile('story-media',file,'story',null,'private');
+async function toStory(file,audience,postId){
+  /* related_id remembers which post the card came from */
+  const media=await XDB.uploadFile('story-media',file,'story',postId,'private');
   await XDB.rest('stories','POST',{owner_id:AUTH.uid(),media_id:media.id,body:'',audience},'return=minimal');
 }
 async function toChat(file,conversation){
@@ -158,6 +159,27 @@ async function toChat(file,conversation){
 function save(file){
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* every friend and chat, whether or not a conversation has been started */
+async function targets(){
+  const uid=AUTH.uid();
+  const [requests,convs,members]=await Promise.all([
+    get('friend_requests?select=sender_id,recipient_id&status=eq.accepted&or=(sender_id.eq.'+uid+',recipient_id.eq.'+uid+')&limit=1000'),
+    get('conversations?select=id,conversation_type,title&order=last_message_at.desc.nullslast&limit=500'),
+    get('conversation_members?select=conversation_id,user_id,left_at&limit=5000')]);
+  const mine=new Set(members.filter(m=>m.user_id===uid&&!m.left_at).map(m=>m.conversation_id));
+  const list=[],seen=new Set();
+  convs.filter(c=>mine.has(c.id)).forEach(c=>{
+    if(c.conversation_type!=='direct'){if(c.title)list.push({conversation:c.id,name:c.title,group:true});return}
+    const other=members.find(m=>m.conversation_id===c.id&&m.user_id!==uid);
+    if(other&&!seen.has(other.user_id)){seen.add(other.user_id);list.push({conversation:c.id,user:other.user_id})}
+  });
+  requests.forEach(r=>{const id=r.sender_id===uid?r.recipient_id:r.sender_id;if(!seen.has(id)){seen.add(id);list.push({user:id})}});
+  const ids=[...seen];
+  const people=ids.length?await get('profiles?select=id,username,display_name&id=in.('+ids.join(',')+')'):[];
+  list.forEach(t=>{if(t.group)return;const p=people.find(x=>x.id===t.user);t.name=p&&(p.display_name||p.username)});
+  return list.filter(t=>t.name);
 }
 
 /* ---- the share sheet ---- */
@@ -269,12 +291,18 @@ window.sharePost=id=>{
   const tiles=h('div','xsh-tiles');
   const tile=(icon,label,fn)=>{const b=h('button','xsh-tile',"<span class='xsh-ico'>"+icon+'</span>');b.appendChild(txt('span','',label));b.onclick=run(fn);tiles.appendChild(b)};
   tile(ICON.story,'My story',()=>withCard((file,p)=>{
-    show('Who can see this story?',...[['friends','Friends'],['followers','Followers'],['public','Everyone'],['private','Only me']].map(([v,l])=>row(ICON.story,l,'',async()=>{await toStory(file,v);record(p);toast('Added to your story');close()})));
+    show('Who can see this story?',...[['friends','Friends'],['followers','Followers'],['public','Everyone'],['private','Only me']].map(([v,l])=>row(ICON.story,l,'',async()=>{await toStory(file,v,p.id);record(p);toast('Added to your story');close()})));
   }));
   tile(ICON.chat,'Chats',()=>withCard(async(file,p)=>{
-    await XDB.loadConversations();
-    const list=IB.filter(c=>c.dbid);
-    show('Send in chat',...(list.length?list.map(c=>row(ICON.chat,c.n,'',async()=>{await toChat(file,c.dbid);record(p);toast('Sent to '+c.n);close()})):[txt('div','xsh-sub','No chats yet. Start one first.')]));
+    const list=await targets();
+    const rows=list.map(t=>row(ICON.chat,t.name,t.group?'Group':'',async()=>{
+      const conversation=t.conversation||await XDB.rest('rpc/create_direct_conversation','POST',{p_target_user_id:t.user});
+      await toChat(file,conversation);record(p);toast('Sent to '+t.name);close();
+      XDB.loadConversations().catch(e=>console.warn(e));
+    }));
+    const find=h('input');find.type='search';find.placeholder='Search friends and groups';find.style.cssText='width:100%;box-sizing:border-box;padding:12px;margin-bottom:12px;border:0;border-radius:12px;background:#2a2d3e;color:#fff;font:inherit';
+    find.oninput=()=>{const q=find.value.trim().toLowerCase();rows.forEach((r,i)=>r.hidden=!list[i].name.toLowerCase().includes(q))};
+    show('Send in chat',...(rows.length?[find,...rows]:[txt('div','xsh-sub','No friends or chats yet.')]));
   }));
   tile(ICON.repost,'Repost',async()=>{const p=await post;await repost(p.id);toast('Reposted');close()});
   tile(ICON.save,'Save card',()=>withCard(file=>{save(file);toast('Card saved')}));
@@ -301,19 +329,63 @@ window.sharePost=id=>{
   main.append(txt('h4','','Share to'),tiles,h('hr'),txt('h4','','More options'),...more,h('hr'),shut);
 };
 
+/* ---- tapping a shared card goes to the original ---- */
+function gone(){
+  const back=h('div','xsh-back'),box=h('div','xsh',"<h4>Post unavailable</h4><div class='xsh-sub'>This post has been deleted or is no longer available to you.</div>");
+  const ok=txt('button','xsh-wide','Close');ok.onclick=()=>back.remove();box.appendChild(ok);
+  back.onclick=e=>{if(e.target===back)back.remove()};back.appendChild(box);document.body.appendChild(back);
+}
+async function openOriginal(id){
+  try{
+    const [r]=await get('feed_posts?select=is_reel&status=eq.published&id=eq.'+enc(id));
+    if(!r)return gone();
+    if(typeof STT!=='undefined')clearInterval(STT);
+    if(r.is_reel)openPostReel(id);else openS('Comments',0,id);
+  }catch(e){toast(e.message||'Could not open the post')}
+}
+const CARD=/^xtrendz-(?:post|reel)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$/i;
+const bubble=window.bub;
+if(bubble)window.bub=(x,i)=>{
+  const out=bubble(x,i),m=x&&!x.del&&x.a&&CARD.exec(String(x.a[1]));
+  if(!m)return out;
+  return out.replace(/<a href='[^']*' target='_blank' onclick='event\.stopPropagation\(\)'>([\s\S]*?)<\/a>/,(all,img)=>"<a href='#' data-xtpost='"+m[1]+"' style='display:block;color:inherit'>"+img+"<small style='display:block;margin-top:4px'>Tap to view the original</small></a>");
+};
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-xtpost]');if(!t)return;
+  e.preventDefault();e.stopPropagation();openOriginal(t.dataset.xtpost);
+},true);
+
+/* a story made from a card gets a button to the original */
+const origins={};
+async function origin(storyId){
+  const [s]=await get('stories?select=media_id&id=eq.'+enc(storyId));
+  if(!s||!s.media_id)return '';
+  const [m]=await get('user_media?select=related_id&id=eq.'+enc(s.media_id));
+  return m&&m.related_id||'';
+}
+setInterval(()=>{
+  const stage=document.querySelector('#svx .fsm');
+  if(!stage||typeof SV==='undefined'||!XDB.live())return;
+  const item=STORIES[SV.u]&&STORIES[SV.u].items[SV.i],old=stage.querySelector('.xt-view');
+  if(old&&(!item||old.dataset.story!==String(item.id)))old.remove();
+  if(!item||!item.id||stage.querySelector('.xt-view'))return;
+  if(!(item.id in origins)){origins[item.id]='';origin(item.id).then(p=>origins[item.id]=p).catch(()=>delete origins[item.id]);return}
+  const post=origins[item.id];if(!post)return;
+  const b=txt('button','xt-view','View original post');b.dataset.story=item.id;b.dataset.xtpost=post;
+  b.style.cssText='position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;white-space:nowrap;border:0;border-radius:99px;padding:11px 18px;background:rgba(0,0,0,.8);color:#fff;font:inherit;font-weight:700;cursor:pointer';
+  stage.appendChild(b);
+},500);
+
 /* a shared link opens its post or reel once the person is signed in */
 const wanted=new URLSearchParams(location.search).get('post');
 if(wanted&&/^[0-9a-f-]{36}$/i.test(wanted)){
   let tries=0;
-  const wait=setInterval(async()=>{
+  const wait=setInterval(()=>{
     if(++tries>120)return clearInterval(wait);
     if(!XDB.live()||!AUTH.uid())return;
     clearInterval(wait);
     history.replaceState(null,'',location.pathname+location.hash);
-    try{const [r]=await get('feed_posts?select=is_reel&id=eq.'+wanted);
-      if(!r)return toast('This post is not available');
-      if(r.is_reel)openPostReel(wanted);else openS('Comments',0,wanted);
-    }catch(e){console.warn(e)}
+    openOriginal(wanted);
   },1000);
 }
 })();
