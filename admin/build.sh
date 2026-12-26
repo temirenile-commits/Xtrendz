@@ -28,6 +28,7 @@ echo '<script src="/admin/live.js"></script>' >> admin/index.html
 sed -i "s/^const rpc=.*/&window.xtApi=api;window.xtMe=()=>level;/" admin/live.js
 grep -q 'window.xtApi=api' admin/live.js
 echo '<script src="/admin/market.js"></script>' >> admin/index.html
+echo '<script src="/admin/wallet-reports.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
 # The app's Admin button opens /admin (runs after test-mode.sh, so this script loads last).
 echo '<script src="admin-link.js"></script>' >> index.html
