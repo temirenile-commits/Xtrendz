@@ -50,3 +50,5 @@ echo '<script src="movie-ads.js"></script>' >> index.html
 echo '<script src="polish.js"></script>' >> index.html
 # Movies home screen.
 echo '<script src="movie-hub.js"></script>' >> index.html
+# News tabs and spacing, transfer recipient names and beneficiaries. Keep last.
+echo '<script src="transfer-news.js"></script>' >> index.html
