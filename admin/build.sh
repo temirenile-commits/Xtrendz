@@ -24,6 +24,10 @@ grep -q 'extra=xtCharts(series,rpc);' admin/live.js
 grep -q '+extra+layout(' admin/live.js
 echo '<script src="/admin/charts.js"></script>' >> admin/index.html
 echo '<script src="/admin/live.js"></script>' >> admin/index.html
+# Marketplace screens and price controls (admin/market.js). It uses the signed-in connection from live.js.
+sed -i "s/^const rpc=.*/&window.xtApi=api;window.xtMe=()=>level;/" admin/live.js
+grep -q 'window.xtApi=api' admin/live.js
+echo '<script src="/admin/market.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
 # The app's Admin button opens /admin (runs after test-mode.sh, so this script loads last).
 echo '<script src="admin-link.js"></script>' >> index.html
