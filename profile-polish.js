@@ -6,7 +6,15 @@ const css=document.createElement('style');
 css.textContent=`#xtp .xtgrid.tall button{aspect-ratio:3/4}
 .xtring{position:relative;overflow:hidden}.xtring img,.xtring video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .xtsv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.xtsv button{aspect-ratio:1;border:0;border-radius:10px;padding:0;overflow:hidden;position:relative;background:#55708a44;color:inherit;font:inherit;font-size:12px}.xtsv img,.xtsv video{width:100%;height:100%;object-fit:cover;display:block}
-.xtsv .txt{padding:8px;text-align:left;overflow-wrap:anywhere}`;
+.xtsv .txt{padding:8px;text-align:left;overflow-wrap:anywhere}
+/* header: no cover block, photo in the middle, settings as a small badge on it */
+#xtp .xtcover{display:none}
+#xtp .xthead{flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:14px 0 8px;text-align:center}
+#xtp .xtpic{position:relative;width:112px;height:112px}
+#xtp .xtpic .xtav{width:112px;height:112px;box-sizing:border-box}
+#xtp .xtpic .xtico{position:absolute;right:0;bottom:-2px;width:32px;height:32px;box-sizing:border-box;display:grid;place-items:center;margin:0;padding:0;border:2px solid #fff;border-radius:50%}
+#xtp .xtpic .xtico svg{width:17px;height:17px}
+#xtp>h2,#xtp>h2+.xtmut,#xtp>h2+.xtmut+p{text-align:center}`;
 document.head.appendChild(css);
 
 const gear=s=>`<svg width='${s||22}' height='${s||22}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' style='display:block'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.65 15 1.7 1.7 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06A2 2 0 1 1 7.08 4.24l.06.06A1.7 1.7 0 0 0 9 4.65 1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.04H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z'/></svg>`;
@@ -63,6 +71,8 @@ let stories=null;
 function polish(){
   const box=$('xtp');if(!box||!XDB.live())return;
   const grid=$('xtgrid');if(grid&&grid.classList.contains('reel'))grid.classList.replace('reel','tall');
+  const face=box.querySelector('.xthead>.xtav'),cog=box.querySelector('.xtico');
+  if(face&&cog){const pic=document.createElement('div');pic.className='xtpic';face.before(pic);pic.append(face,cog)}
   const g=box.querySelector('.xtico');if(g&&!g.querySelector('svg'))g.innerHTML=gear(22);
   const old=box.querySelector("[data-pf='saved']");
   if(old){
