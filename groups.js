@@ -69,6 +69,7 @@ S.GroupInfo=conv=>{
       catch(x){toast(x.message||'Could not add them');add.disabled=false}
     };
     if(window.xtGroupSettings)xtGroupSettings(g,conv,$('xtgs'));
+    if(window.xtGroupExtras)xtGroupExtras(g,conv,box);
   });
   return "<div id='xtgi'>"+card('Loading...')+"</div>";
 };

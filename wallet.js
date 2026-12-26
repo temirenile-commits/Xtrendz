@@ -41,6 +41,7 @@ async function show(box,c){
     pin.className='xw-link';pin.style.margin='0';head.querySelector('small').parentNode.insertBefore(pin,tiles);
     if(!s.has_pin){pin.click();bar.append(Object.assign(document.createElement('p'),{textContent:'Set up your wallet: choose a 6-digit PIN below.'}))}
   }
+  else tiles.append(tile('add','Contribute',()=>{const k=key();form(panel,[['a','Amount in naira'],['pin','Your 6-digit wallet PIN','password']],'Send to group wallet',async v=>{done(await rpc('wallet_transfer',{p_to_address:s.address,p_amount:kobo(v.a),p_idempotency_key:k,p_pin:v.pin,p_note:'Group contribution'}));await ok('Sent to the group wallet')})},!f.transfers));
   if(!c||s.can_approve){
     tiles.append(tile('bank','Withdraw',async()=>{
       const banks=await rpc('wallet_bank_accounts',{p_community:c||null});panel.innerHTML='';
@@ -61,6 +62,7 @@ async function show(box,c){
   catch(e){history.textContent='Transaction history is not visible to you.'}
 }
 const later=(id,f)=>setTimeout(()=>{const b=$(id);if(b)f(b).catch(e=>b.innerHTML=card(esc(why(e))))},30);
+window.xtWalletShow=show;
 S.XtWallet=()=>{later('xtw',b=>show(b));return "<div id='xtw'>"+card('Loading...')+"</div>"};
 async function groups(box){
   const mine=(await XDB.rest('community_members?select=community_id,role,status&user_id=eq.'+AUTH.uid())).filter(m=>m.status!=='banned');
