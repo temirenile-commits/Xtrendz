@@ -25,4 +25,6 @@ function add(){
   });
 }
 add();
+/* mystery gift boxes */
+document.head.appendChild(Object.assign(document.createElement('script'),{src:'gift.js'}));
 })();
