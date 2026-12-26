@@ -43,10 +43,10 @@ screen('XtStudio',async b=>{
   const stats=eps.length?await rest('rpc/podcast_episode_stats','POST',{p_ids:eps.map(e=>e.id)},'return=representation').catch(()=>[]):[];
   const field=(l,h)=>"<div class='fld'><label>"+l+'</label>'+h+'</div>';
   const cats=['News & Politics','Technology','Business','Education','Entertainment','Comedy','Sports','Health & Lifestyle','Society & Culture','Religion & Philosophy','Science','True Crime','Music'];
-  b.innerHTML=block('My shows',shows,s=>card('<b>'+esc(s.title)+'</b> <small>'+s.status+', '+s.visibility+'</small><br>'+(s.status==='published'?px('Pause','pause',s.id):px('Publish show','publish',s.id))+px('Edit','editshow',s.id)+px('Archive','archive',s.id)))+
+  b.innerHTML=block('My shows',shows,s=>card('<b>'+esc(s.title)+'</b> <small>'+s.status+', '+s.visibility+'</small><br>'+(s.status==='draft'?"<small style='display:block'>This show is a draft, so nobody else can see it or its episodes.</small>":'')+(s.status==='published'?px('Pause','pause',s.id):px('Publish show','publish',s.id))+px('Edit','editshow',s.id)+px('Archive','archive',s.id)))+
     block('My episodes',eps,e=>{const s=stats.find(x=>x.episode_id===e.id);return card('<b>'+esc(e.title)+'</b> <small>'+e.status+(s?', '+s.plays+' listeners':'')+'</small><br>'+(e.status==='draft'?px('Publish now','release',e.id):'')+px('Edit','editep',e.id)+px('Delete','remove',e.id))})+
     card('<b>New show</b>'+field('Name',"<input id='psn' maxlength='120'>")+field('Description',"<textarea id='psd' rows='3'></textarea>")+field('Category',"<select id='psc'>"+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select>')+field('Language',"<input id='psl' value='English'>")+field('Visibility',"<select id='psv'><option value='public'>Public</option><option value='unlisted'>Unlisted</option><option value='private'>Private</option></select>")+field('Cover image',"<input id='psf' type='file' accept='image/*'>")+px('Save draft show','newshow'))+
-    (shows.length?card('<b>New episode</b>'+field('Show',"<select id='pes'>"+shows.map(s=>"<option value='"+s.id+"'>"+esc(s.title)+'</option>').join('')+'</select>')+field('Title',"<input id='pet' maxlength='160'>")+field('Description',"<textarea id='ped' rows='3'></textarea>")+field('Episode number',"<input id='pen' type='number' min='1'>")+field('Audio, up to 200 MB',"<input id='pef' type='file' accept='audio/*'>")+field('Episode artwork (optional)',"<input id='pea' type='file' accept='image/*'>")+field('Schedule for later (optional)',"<input id='pew' type='datetime-local'>")+"<label><input id='pex' type='checkbox'> Explicit content</label><br><label><input id='pdl' type='checkbox'> Allow download</label><br><label><input id='per' type='checkbox'> I have the rights to distribute this audio</label><br>"+px('Upload episode','newep')+"<small id='pep'></small>"):'');
+    (shows.length?card('<b>New episode</b>'+field('Show',"<select id='pes'>"+shows.map(s=>"<option value='"+s.id+"'>"+esc(s.title)+'</option>').join('')+'</select>')+field('Title',"<input id='pet' maxlength='160'>")+field('Description',"<textarea id='ped' rows='3'></textarea>")+field('Episode number',"<input id='pen' type='number' min='1'>")+field('Audio, up to 200 MB',"<input id='pef' type='file' accept='audio/*'>")+field('Episode artwork (optional)',"<input id='pea' type='file' accept='image/*'>")+field('Schedule for later (optional)',"<input id='pew' type='datetime-local'>")+"<label><input id='pex' type='checkbox'> Explicit content</label><br><label><input id='pdl' type='checkbox'> Allow download</label><br><label><input id='per' type='checkbox'> I have the rights to distribute this audio</label><br>"+px('Publish episode','newep','publish')+px('Save as draft','newep','draft')+"<small id='pep'></small>"):'');
 });
 
 async function upload(file,kind,max){
@@ -61,19 +61,40 @@ async function upload(file,kind,max){
 const length=f=>new Promise(done=>{const a=new Audio(),u=URL.createObjectURL(f),end=n=>{URL.revokeObjectURL(u);done(n)};a.onloadedmetadata=()=>end(isFinite(a.duration)?Math.round(a.duration):null);a.onerror=()=>end(null);a.src=u});
 const patch=async(t,id,body,screenName)=>{await rest(t+'?id=eq.'+id,'PATCH',body);openS(screenName||'XtStudio',1)};
 const edit=async(t,id)=>{const [r]=await rest(t+'?select=title,description&id=eq.'+id);const title=prompt('Title',r.title);if(title===null)return;const description=prompt('Description',r.description);if(description===null)return;await patch(t,id,{title,description})};
+/* an episode is only visible when its show is published too */
+const showLive=async id=>{const [s]=await rest('podcast_shows?select=title,status&id=eq.'+id);
+  if(!s||s.status==='published')return '';
+  if(s.status==='draft'&&confirm('Your show "'+s.title+'" is still a draft, so nobody can see this episode. Publish the show too?')){await rest('podcast_shows?id=eq.'+id,'PATCH',{status:'published'});return 'Show and episode published'}
+  return 'Saved, but hidden until your show is published'};
+/* show what was picked before it is uploaded */
+const previews={};
+document.addEventListener('change',ev=>{const i=ev.target;if(!i||!['psf','pea','pef'].includes(i.id))return;
+  const old=$(i.id+'v');if(old)old.remove();if(previews[i.id])URL.revokeObjectURL(previews[i.id]);
+  const f=i.files&&i.files[0];if(!f)return;
+  const audio=i.id==='pef',u=previews[i.id]=URL.createObjectURL(f),box=document.createElement('div');box.id=i.id+'v';box.style.marginTop='8px';
+  const m=document.createElement(audio?'audio':'img');m.src=u;
+  if(audio){m.controls=true;m.style.width='100%'}else{m.alt='Cover preview';m.style.cssText='width:160px;height:160px;object-fit:cover;border-radius:14px;display:block'}
+  const t=document.createElement('small'),max=audio?200:10,mb=f.size/1048576;t.style.display='block';
+  t.textContent=f.name+', '+mb.toFixed(1)+' MB'+(mb>max?'. Too large, the limit is '+max+' MB':'');
+  m.onerror=()=>{t.textContent=f.name+': this file cannot be previewed here'};
+  box.append(m,t);i.after(box)});
 const ACT={
   unsave:async id=>{await rest('podcast_episode_saves?episode_id=eq.'+id+'&user_id=eq.'+AUTH.uid(),'DELETE');openS('XtPodLibrary',1)},
   report:async id=>{const reason=prompt('Why are you reporting this episode?');if(!reason)return;await rest('podcast_reports','POST',{episode_id:id,reason});toast('Report sent')},
   prefs:async()=>{await rest('podcast_preferences?on_conflict=user_id','POST',{user_id:AUTH.uid(),in_feed:$('ppf').checked,frequency:val('ppq'),notify_new_episodes:$('ppn').checked},'resolution=merge-duplicates,return=minimal');feed.at=0;toast('Settings saved')},
   newshow:async()=>{const title=val('psn');if(title.length<3)throw new Error('Name your show');const f=$('psf').files[0];
     await rest('podcast_shows','POST',{title,slug:(title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,60)||'show')+'-'+Math.random().toString(36).slice(2,8),description:val('psd'),category:val('psc'),language:val('psl')||'English',visibility:val('psv'),cover_path:f?await upload(f,'image',10):null});toast('Show saved');openS('XtStudio',1)},
-  newep:async()=>{const f=$('pef').files[0],a=$('pea').files[0],title=val('pet'),when=val('pew');if(title.length<3||!f)throw new Error('Add a title and an audio file');if(!$('per').checked)throw new Error('Confirm you have the rights to this audio');
+  newep:async mode=>{const f=$('pef').files[0],a=$('pea').files[0],title=val('pet'),when=val('pew');if(title.length<3||!f)throw new Error('Add a title and an audio file');if(!$('per').checked)throw new Error('Confirm you have the rights to this audio');
     const body={show_id:val('pes'),title,description:val('ped'),episode_number:+val('pen')||null,explicit:$('pex').checked,allow_download:$('pdl').checked,rights_declared:true,duration_seconds:await length(f)};
     body.audio_path=await upload(f,'audio',200);if(a)body.cover_path=await upload(a,'image',10);
-    if(when){body.status='scheduled';body.published_at=new Date(when).toISOString()}
-    await rest('podcast_episodes','POST',body);toast(when?'Episode scheduled':'Draft saved');openS('XtStudio',1)},
+    const live=mode==='publish';
+    if(live&&when){body.status='scheduled';body.published_at=new Date(when).toISOString()}else if(live){body.status='published';body.published_at=new Date().toISOString()}
+    await rest('podcast_episodes','POST',body);
+    const note=live?await showLive(body.show_id):'';
+    toast(note||(!live?'Draft saved':when?'Episode scheduled':'Episode published'));openS('XtStudio',1)},
   publish:id=>patch('podcast_shows',id,{status:'published'}),pause:id=>patch('podcast_shows',id,{status:'paused'}),archive:id=>patch('podcast_shows',id,{status:'archived'}),
-  release:id=>patch('podcast_episodes',id,{status:'published',published_at:new Date().toISOString()}),
+  release:async id=>{await rest('podcast_episodes?id=eq.'+id,'PATCH',{status:'published',published_at:new Date().toISOString()});
+    const [e]=await rest('podcast_episodes?select=show_id&id=eq.'+id);toast(await showLive(e.show_id)||'Episode published');openS('XtStudio',1)},
   editshow:id=>edit('podcast_shows',id),editep:id=>edit('podcast_episodes',id),
   remove:async id=>{if(!confirm('Delete this episode?'))return;await rest('podcast_episodes?id=eq.'+id,'DELETE');openS('XtStudio',1)}
 };
