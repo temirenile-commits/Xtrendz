@@ -161,50 +161,144 @@ function save(file){
 }
 
 /* ---- the share sheet ---- */
-const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const css=document.createElement('style');
+css.textContent=`
+.xsh-back{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center}
+.xsh{background:#12141d;color:#fff;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box;text-align:left;font-family:inherit}
+.xsh [hidden]{display:none!important}.xsh button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;box-shadow:none;cursor:pointer}
+.xsh-grip{width:38px;height:4px;border-radius:4px;background:#3a3d4d;margin:0 auto 14px}
+.xsh-head{display:flex;justify-content:space-between;align-items:center}.xsh-head b{font-size:17px}.xsh .xsh-x{font-size:24px;line-height:1;color:#9a9caa;padding:4px}
+.xsh-sub{color:#9a9caa;font-size:13px;margin:12px 0}
+.xsh-prev{background:#1f2231;border-radius:18px;padding:8px}
+.xsh-who{display:flex;align-items:center;gap:8px;padding:0 0 8px}.xsh-av{width:26px;height:26px;flex:none;border-radius:50%;background:#565b73 center/cover;margin:0}
+.xsh-who b,.xsh-who small{display:block;font-size:12px;line-height:1.35}.xsh-who small{color:#9a9caa;font-size:11px}
+.xsh-line{height:6px;border-radius:6px;background:#9da1b0;margin:4px 0;width:75px}.xsh-line.s{width:48px;background:#565b73}
+.xsh-inner{background:#f1f1f2;color:#1c1d24;border-radius:12px;padding:8px}
+.xsh-media{height:100px;border-radius:8px;background:#d6d8dd center/cover;display:grid;place-items:center;color:#6f7383}.xsh-media.reel{height:170px}
+.xsh-play{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
+.xsh-text{font-size:12px;line-height:1.45;margin:8px 0 0;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.xsh-bar{height:5px;border-radius:5px;background:#aaadb6;margin:8px 0 0}
+.xsh-note{font-size:10px;color:#6f7383;margin-top:10px}
+.xsh h4{font-size:15px;margin:18px 0 12px}
+.xsh-tiles{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
+.xsh .xsh-tile{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;font-weight:600}
+.xsh-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#2a2d3e;flex:none}
+.xsh hr{border:0;border-top:1px solid #33364a;margin:18px 0 0}
+.xsh .xsh-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:12px}.xsh-row .xsh-ico{width:40px;height:40px;border-radius:12px}
+.xsh-row span.t{flex:1;min-width:0}.xsh-row b{display:block;font-size:14px}.xsh-row small{display:block;color:#9a9caa;font-size:11px;margin-top:3px}.xsh-row i{font-style:normal;color:#9a9caa;font-size:22px}
+.xsh .xsh-wide{display:block;width:100%;height:50px;border-radius:12px;background:#2a2d3e;font-weight:700;margin-top:12px;text-align:center}
+.xsh-qr{display:block;margin:8px auto;width:min(240px,80%);border-radius:12px;background:#fff}
+@media(max-width:359px){.xsh-ico{width:42px;height:42px}}`;
+document.head.appendChild(css);
+const svg=d=>"<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"+d+'</svg>';
+const ICON={
+  story:svg("<circle cx='12' cy='12' r='9'/><path d='M12 8v8M8 12h8'/>"),
+  chat:svg("<path d='M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z'/>"),
+  repost:svg("<path d='M20 8a8 8 0 0 0-14.5-1M4 3v5h5M4 16a8 8 0 0 0 14.5 1M20 21v-5h-5'/>"),
+  save:svg("<path d='M12 3v12M7 11l5 5 5-5M4 21h16'/>"),
+  apps:svg("<circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><path d='M8.6 13.5l6.8 4M15.4 6.5l-6.8 4'/>"),
+  link:svg("<path d='M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'/>"),
+  qr:svg("<path d='M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM14 14h2v2h-2zM19 14v3M14 19h3M20 20h.01'/>"),
+  image:svg("<rect x='3' y='3' width='18' height='18' rx='2'/><circle cx='8.5' cy='8.5' r='1.5'/><path d='M21 15l-5-5L5 21'/>")
+};
+const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;return e};
+const txt=(tag,cls,text)=>{const e=h(tag,cls);e.textContent=text;return e};
+let qrLib=null;
+const loadQR=()=>window.qrcode?Promise.resolve():qrLib||(qrLib=new Promise((ok,no)=>{
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/2.0.4/qrcode.min.js';
+  s.onload=ok;s.onerror=()=>{qrLib=null;s.remove();no(new Error('Could not load the QR code. Check your connection.'))};document.head.appendChild(s);
+}));
+async function repost(id){
+  await XDB.rest('post_reposts?on_conflict=post_id,user_id','POST',{post_id:id,user_id:AUTH.uid()},'resolution=ignore-duplicates,return=minimal');
+}
+const LIMITED='This post has a limited audience, so only its author can share it outside.';
 let open=null;
-function close(){if(!open)return;if(open.url)URL.revokeObjectURL(open.url);open.box.remove();open=null}
-window.sharePost=async id=>{
+function close(){if(open){open.remove();open=null}}
+function preview(box,p){
+  box.textContent='';
+  const who=h('div','xsh-who'),av=h('div','xsh-av'),names=h('div');
+  if(p.avatar)av.style.backgroundImage='url("'+p.avatar.src+'")';
+  names.append(txt('b','',p.name),txt('small','',[p.handle,p.date].filter(Boolean).join(' · ')));who.append(av,names);
+  const inner=h('div','xsh-inner'),m=p.items.find(i=>i.img);
+  if(m||p.reel){
+    const media=h('div','xsh-media'+(p.reel?' reel':''),m?'':ICON.image);
+    if(m)media.style.backgroundImage='url("'+(m.img.src||m.img.toDataURL('image/jpeg'))+'")';
+    if(p.items.some(i=>i.type==='vid'))media.appendChild(h('div','xsh-play','▶'));
+    inner.appendChild(media);
+  }
+  if(p.text)inner.appendChild(txt('p','xsh-text',p.text));
+  inner.appendChild(txt('div','xsh-note',p.reel?'Original reel preview':'Original post preview'));
+  box.append(who,inner);
+}
+window.sharePost=id=>{
   if(!XDB.live())return toast('Sign in to share');
   close();
-  const box=el('div'),sheet=el('div',null,'xt-share');
-  box.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
-  sheet.style.cssText='background:#161a24;color:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;box-sizing:border-box;text-align:center';
-  const status=el('p','Preparing your card...'),body=el('div'),shut=el('button','Close','fol');
-  shut.onclick=close;box.onclick=e=>{if(e.target===box)close()};
-  sheet.append(status,body,shut);box.appendChild(sheet);document.body.appendChild(box);
-  const mine=open={box,url:''};
-  try{
-    const p=await collect(id,true);
-    if(open!==mine)return;
-    if(!p){status.textContent='This post is not available.';return}
-    /* a picture can be passed on to anyone, so limited posts stay with their author */
-    if(!p.own&&(p.audience!=='public'||(p.quoted&&!p.quoted.own&&p.quoted.audience!=='public'))){status.textContent='This post has a limited audience, so only its author can share it.';return}
-    const file=await render(p);
-    if(open!==mine)return;
-    status.textContent='';
-    const img=el('img');img.src=mine.url=URL.createObjectURL(file);img.alt='Share card preview';
-    img.style.cssText='max-width:100%;max-height:42vh;border-radius:12px;display:block;margin:0 auto 12px';
-    const button=(label,fn)=>{const b=el('button',label,'fol');b.style.margin='4px';b.onclick=async()=>{b.disabled=true;try{await fn(b)}catch(e){if(e.name!=='AbortError')toast(e.message||'Could not share')}b.disabled=false};return b};
-    const audience=el('select');audience.setAttribute('aria-label','Story audience');
-    [['friends','Friends'],['followers','Followers'],['public','Everyone'],['private','Only me']].forEach(([v,l])=>{const o=el('option',l);o.value=v;audience.appendChild(o)});
-    const chats=el('div');chats.style.cssText='max-height:30vh;overflow:auto';
-    body.append(img,
-      button('Add to story',async()=>{await toStory(file,audience.value);record(p);toast('Added to your story');close()}),audience,el('br'),
-      button('Send in chat',async()=>{
-        await XDB.loadConversations();chats.textContent='';
-        const list=IB.filter(c=>c.dbid);
-        if(!list.length){chats.textContent='No chats yet. Start one first.';return}
-        list.forEach(c=>{const b=button(c.n,async()=>{await toChat(file,c.dbid);record(p);toast('Sent to '+c.n);close()});b.style.cssText='display:block;width:100%;margin:6px 0';chats.appendChild(b)});
-      }),
-      button('Other apps',async()=>{
-        const data={files:[file],text:link(p)};
-        if(navigator.canShare&&navigator.canShare(data))await navigator.share(data);
-        else{save(file);try{await navigator.clipboard.writeText(link(p))}catch(e){}toast('Card saved. Attach it in the other app.')}
-        record(p);
-      }),
-      button('Save card',async()=>save(file)),chats);
-  }catch(e){console.warn(e);if(open===mine)status.textContent='Could not prepare the card. '+(e.message||'')}
+  const back=open=h('div','xsh-back'),sheet=h('div','xsh');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+  sheet.innerHTML="<div class='xsh-grip'></div><div class='xsh-head'><b>Share post</b><button class='xsh-x' aria-label='Close'>×</button></div><div class='xsh-sub'>Share this post with your friends or across other platforms.</div>";
+  const main=h('div'),panel=h('div');panel.hidden=true;
+  const box=h('div','xsh-prev',"<div class='xsh-who'><div class='xsh-av'></div><div><div class='xsh-line'></div><div class='xsh-line s'></div></div></div><div class='xsh-inner'><div class='xsh-media'>"+ICON.image+"</div><div class='xsh-bar' style='width:90%'></div><div class='xsh-bar' style='width:75%'></div><div class='xsh-bar' style='width:85%'></div><div class='xsh-note'>Original post preview</div></div>");
+  main.appendChild(box);sheet.append(main,panel);back.appendChild(sheet);document.body.appendChild(back);
+  back.onclick=e=>{if(e.target===back)close()};sheet.querySelector('.xsh-x').onclick=close;
+
+  const post=collect(id,true).then(p=>{if(!p)throw new Error('This post is not available.');return p});
+  let card=null;
+  const makeCard=()=>card||(card=post.then(render).catch(e=>{card=null;throw e}));
+  const allowed=p=>p.own||(p.audience==='public'&&(!p.quoted||p.quoted.own||p.quoted.audience==='public'));
+  post.then(p=>{
+    if(open!==back)return;
+    preview(box,p);
+    if(p.reel){sheet.querySelector('.xsh-head b').textContent='Share reel';sheet.querySelector('.xsh-sub').textContent='Share this reel with your friends or across other platforms.'}
+    if(allowed(p))makeCard().catch(e=>console.warn(e));
+  }).catch(e=>{console.warn(e);if(open===back){box.textContent=e.message||'Could not load this post.'}});
+
+  const run=fn=>async function(){
+    if(this.disabled)return;this.disabled=true;
+    try{await fn()}catch(e){
+      if(e.name==='NotAllowedError')toast('Your card is ready. Tap Other apps again.');
+      else if(e.name!=='AbortError')toast(e.message||'Could not share')}
+    this.disabled=false;
+  };
+  const withCard=async fn=>{const p=await post;if(!allowed(p))return toast(LIMITED);await fn(await makeCard(),p)};
+  const home=()=>{panel.hidden=true;main.hidden=false};
+  const show=(title,...nodes)=>{
+    panel.textContent='';const b=txt('button','xsh-wide','Back');b.onclick=home;
+    panel.append(txt('h4','',title),...nodes,b);main.hidden=true;panel.hidden=false;
+  };
+  const row=(icon,title,sub,fn)=>{const b=h('button','xsh-row',"<span class='xsh-ico'>"+icon+"</span><span class='t'><b></b><small></small></span><i>›</i>");b.querySelector('b').textContent=title;b.querySelector('small').textContent=sub;if(!sub)b.querySelector('small').remove();b.onclick=run(fn);return b};
+
+  const tiles=h('div','xsh-tiles');
+  const tile=(icon,label,fn)=>{const b=h('button','xsh-tile',"<span class='xsh-ico'>"+icon+'</span>');b.appendChild(txt('span','',label));b.onclick=run(fn);tiles.appendChild(b)};
+  tile(ICON.story,'My story',()=>withCard((file,p)=>{
+    show('Who can see this story?',...[['friends','Friends'],['followers','Followers'],['public','Everyone'],['private','Only me']].map(([v,l])=>row(ICON.story,l,'',async()=>{await toStory(file,v);record(p);toast('Added to your story');close()})));
+  }));
+  tile(ICON.chat,'Chats',()=>withCard(async(file,p)=>{
+    await XDB.loadConversations();
+    const list=IB.filter(c=>c.dbid);
+    show('Send in chat',...(list.length?list.map(c=>row(ICON.chat,c.n,'',async()=>{await toChat(file,c.dbid);record(p);toast('Sent to '+c.n);close()})):[txt('div','xsh-sub','No chats yet. Start one first.')]));
+  }));
+  tile(ICON.repost,'Repost',async()=>{const p=await post;await repost(p.id);toast('Reposted');close()});
+  tile(ICON.save,'Save card',()=>withCard(file=>{save(file);toast('Card saved')}));
+
+  const more=[
+    row(ICON.apps,'Other apps','WhatsApp, Instagram and more',()=>withCard(async(file,p)=>{
+      const data={files:[file],text:link(p)};
+      if(navigator.canShare&&navigator.canShare(data))await navigator.share(data);
+      else{save(file);toast('Card saved. Attach it in the other app.')}
+      record(p);
+    })),
+    row(ICON.link,'Copy link','Copy the post URL',async()=>{
+      const url=link({id});
+      try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy this link',url)}
+    }),
+    row(ICON.qr,'Share QR code','Let people scan to open the post',async()=>{
+      await loadQR();
+      const q=window.qrcode(0,'M');q.addData(link({id}));q.make();
+      const img=h('img','xsh-qr');img.src=q.createDataURL(8,16);img.alt='QR code that opens this post';
+      show('Scan to open',img);
+    })
+  ];
+  const shut=txt('button','xsh-wide','Close');shut.onclick=close;
+  main.append(txt('h4','','Share to'),tiles,h('hr'),txt('h4','','More options'),...more,h('hr'),shut);
 };
 
 /* a shared link opens its post or reel once the person is signed in */
