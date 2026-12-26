@@ -43,15 +43,24 @@ css.textContent=`.chips:has(.chip[onclick*='LCF=']),.mstrip:has(span[onclick*='S
 document.head.appendChild(css);
 const hidden=()=>{try{return localStorage.getItem('xt.hidebal')==='1'}catch(e){return false}};
 const small=(text,fn)=>{const b=document.createElement('button');b.className='fol';b.textContent=text;b.style.margin='8px 8px 0 0';b.onclick=fn;return b};
+const svg=d=>"<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"+d+'</svg>';
+const EYE=svg("<path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/>");
+const EYE_OFF=svg("<path d='M10.6 5.1A10 10 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.800M6.6 6.600C3.700 8.500 2 12 2 12s3.500 7 10 7a9.700 9.700 0 0 0 5.400-1.600M3 3l18 18M9.900 9.900a3 3 0 0 0 4.200 4.200'/>");
+const COPY=svg("<rect x='9' y='9' width='12' height='12' rx='2'/><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/>");
+const icon=(fn)=>{const b=document.createElement('button');b.type='button';b.style.cssText='flex:none;display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;background:none;color:inherit;cursor:pointer;vertical-align:middle';b.onclick=fn;return b};
 function card(el){
   const money=el.querySelector('.xw-money'),sub=money&&money.nextElementSibling,address=el.querySelector('p b');
   if(!money||!address)return;
   el.dataset.xt='1';
   const real=money.textContent,detail=sub.textContent;
-  const toggle=small('',()=>{try{localStorage.setItem('xt.hidebal',hidden()?'0':'1')}catch(e){toast('Could not save this setting')}paint()});
-  const paint=()=>{const h=hidden();money.textContent=h?'\u20a6 \u2022\u2022\u2022\u2022':real;sub.textContent=h?'Balance hidden':detail;toggle.textContent=h?'Show balance':'Hide balance'};
-  const copy=small('Copy address',async()=>{try{await navigator.clipboard.writeText(address.textContent);toast('Wallet address copied')}catch(e){toast('Could not copy')}});
-  address.closest('p').after(copy,toggle);paint();
+  const eye=icon(()=>{try{localStorage.setItem('xt.hidebal',hidden()?'0':'1')}catch(e){toast('Could not save this setting')}paint()});
+  const paint=()=>{const h=hidden();money.textContent=h?'\u20a6 \u2022\u2022\u2022\u2022':real;sub.textContent=h?'Balance hidden':detail;
+    eye.innerHTML=h?EYE_OFF:EYE;eye.setAttribute('aria-label',h?'Show balance':'Hide balance');eye.title=h?'Show balance':'Hide balance'};
+  const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;gap:6px';
+  money.style.minWidth='0';money.before(line);line.append(money,eye);
+  const copy=icon(async()=>{try{await navigator.clipboard.writeText(address.textContent);toast('Wallet address copied')}catch(e){toast('Could not copy')}});
+  copy.innerHTML=COPY;copy.setAttribute('aria-label','Copy wallet address');copy.title='Copy wallet address';
+  address.after(copy);paint();
 }
 let current=null;
 function report(button){
