@@ -30,5 +30,7 @@ grep -q 'window.xtApi=api' admin/live.js
 echo '<script src="/admin/market.js"></script>' >> admin/index.html
 echo '<script src="/admin/wallet-reports.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
+# Share posts and reels as picture cards.
+echo '<script src="share-card.js"></script>' >> index.html
 # The app's Admin button opens /admin (runs after test-mode.sh, so this script loads last).
 echo '<script src="admin-link.js"></script>' >> index.html
