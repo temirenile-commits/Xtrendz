@@ -1,4 +1,4 @@
-/* View once text, photos and videos. The server hands each item out once per person. */
+/* View once text, photos and videos. The server hands each item out once per person. Also the Create menu tiles. */
 (()=>{
 const rpc=(f,a)=>XDB.rest('rpc/'+f,'POST',a);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
@@ -6,10 +6,10 @@ let over;
 const close=()=>{if(over)over.remove();over=null};
 function sheet(){
   close();over=el('div');over.style.cssText='position:fixed;inset:0;z-index:9999;background:#000e;display:flex;align-items:center;justify-content:center;padding:16px';
-  const card=el('div','glass card');card.style.cssText='width:100%;max-width:480px;max-height:92vh;overflow:auto;background:#0b0d12;color:#fff;-webkit-user-select:none;user-select:none';
+  const card=el('div','glass card xf');card.style.cssText='width:100%;max-width:480px;max-height:92vh;overflow:auto;-webkit-user-select:none;user-select:none';
   over.oncontextmenu=e=>e.preventDefault();over.onclick=e=>e.stopPropagation();over.append(card);document.body.append(over);return card;
 }
-const button=(box,label,run)=>{const b=el('button','fol',label);b.style.margin='8px 8px 0 0';b.onclick=async()=>{b.disabled=true;try{await run()}catch(e){toast(e.message||'Something went wrong')}b.disabled=false};box.append(b);return b};
+const button=(box,label,run,cls)=>{const b=el('button',cls||'fol',label);b.style.margin='8px 8px 0 0';b.onclick=async()=>{b.disabled=true;try{await run()}catch(e){toast(e.message||'Something went wrong')}b.disabled=false};box.append(b);return b};
 const read=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Could not read the file'));r.readAsDataURL(file)});
 async function pack(file){
   if(/^video\//.test(file.type)){if(file.size>4e6)throw new Error('Choose a video under 4 MB');return ['video',await read(file)]}
@@ -32,7 +32,7 @@ function create(){
     if(conv)await XDB.rest('messages','POST',{conversation_id:conv,sender_id:AUTH.uid(),kind:'text',body,client_message_id:crypto.randomUUID()},'return=minimal');
     else{await XDB.createPost(body,'public',{status:'published',anonymous_mode:'none',is_reel:false});await XDB.loadFeed()}
     close();toast('Sent as view once');
-  });
+  },'main');
   button(s,'Cancel',close);
 }
 function open(id){
@@ -45,7 +45,7 @@ function open(id){
     else{node=el(r.kind==='video'?'video':'img');node.src=r.content;node.style.cssText='width:100%;max-height:70vh;object-fit:contain';node.draggable=false;
       if(r.kind==='video'){node.controls=true;node.autoplay=true;node.playsInline=true;node.setAttribute('controlsList','nodownload');node.disablePictureInPicture=true}}
     s.append(node);button(s,'Done',close);
-  });
+  },'main');
   button(s,'Not now',close);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&over&&over.querySelector('img,video,p'))close()});
@@ -73,7 +73,33 @@ section();
 const fab=el('button','fol','1\ufe0f\u20e3');fab.setAttribute('aria-label','Send view once');
 fab.style.cssText='position:fixed;right:10px;bottom:calc(204px + env(safe-area-inset-bottom));z-index:700;width:46px;height:46px;border-radius:50%;padding:0;font-size:22px;display:none';
 fab.onclick=create;document.body.append(fab);
-setInterval(()=>{fab.style.display=XDB.live()&&((window.xtChatConv&&xtChatConv())||CUR==='HomeFeed')?'block':'none'},700);
+
+/* XDrop and View once live in the Create menu, not on the Home feed. */
+document.head.appendChild(Object.assign(el('style'),{textContent:'body.xt-home [aria-label="Send an XDrop"]{display:none!important}'}));
+const icon=d=>'<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="'+d+'"/>';
+const TILES=[['XDrop','M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.5S10 2 12 7c2-5 5-4 5-2.5S15 7 12 7',()=>{const b=document.querySelector('[aria-label="Send an XDrop"]');if(b)b.click();else toast('XDrop is still loading')}],
+  ['View once','M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM11 10.5l1.500-1v5',create]];
+const only=(n,word)=>n.textContent.trim().toLowerCase()===word;
+function tiles(){
+  document.body.classList.toggle('xt-home',CUR==='HomeFeed');
+  for(const leaf of document.querySelectorAll('body *')){
+    if(leaf.children.length||!only(leaf,'go live'))continue;
+    let tile=leaf;while(tile.parentElement&&only(tile.parentElement,'go live'))tile=tile.parentElement;
+    const grid=tile.parentElement;
+    if(!grid||grid.querySelector('[data-xt-tile]')||![...grid.children].some(c=>only(c,'drafts')))continue;
+    TILES.forEach(([name,path,run])=>{
+      const t=tile.cloneNode(true);
+      [t,...t.querySelectorAll('*')].forEach(n=>[...n.attributes].forEach(a=>{if(a.name==='id'||a.name.startsWith('on')||a.name.startsWith('data-'))n.removeAttribute(a.name)}));
+      t.dataset.xtTile=name;
+      const svg=t.querySelector('svg');if(svg){svg.setAttribute('viewBox','0 0 24 24');svg.innerHTML=icon(path)}
+      const walk=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);let x;while((x=walk.nextNode()))if(x.nodeValue.trim().toLowerCase()==='go live')x.nodeValue=name;
+      t.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();run()});
+      grid.append(t);
+    });
+  }
+}
+new MutationObserver(tiles).observe(document.body,{childList:true,subtree:true});
+setInterval(()=>{fab.style.display=XDB.live()&&window.xtChatConv&&xtChatConv()?'block':'none';tiles()},700);
 const linked=(location.hash.match(/#once=([0-9a-f-]{36})/)||[])[1];
 if(linked){const t=setInterval(()=>{if(XDB.live()){clearInterval(t);open(linked)}},700)}
 })();
