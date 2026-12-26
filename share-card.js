@@ -92,10 +92,10 @@ function writing(c,text,x,y,w,size,ink){
   return y;
 }
 /* a post card: every word and every picture, nothing cropped */
-function postCard(c,p,x,y,w){
+function postCard(c,p,x,y,w,t){
   const inner=w-PAD*2,left=x+PAD;
-  let at=header(c,p,left,y+PAD,inner,'#14141a','#6b6b76')+24;
-  at=writing(c,p.text,left,at,inner,38,'#14141a');
+  let at=header(c,p,left,y+PAD,inner,t.ink,t.soft)+24;
+  at=writing(c,p.text,left,at,inner,38,t.ink);
   p.items.forEach(m=>{
     at+=24;
     const h=m.img?Math.round(inner*m.img.height/m.img.width):120;
@@ -109,7 +109,7 @@ function postCard(c,p,x,y,w){
   });
   if(p.quoted){
     at+=24;const top=at;
-    at=postCard(c,p.quoted,left,at,inner);
+    at=postCard(c,p.quoted,left,at,inner,t);
     c.strokeStyle='#d9d9e0';c.lineWidth=3;round(c,left,top,inner,at-top,28);c.stroke();
   }
   return at+PAD;
@@ -127,19 +127,133 @@ function reelCard(c,p,x,y,w){
   at=writing(c,p.text,left,at,inner,34,'#fff');
   return at+PAD;
 }
-function render(p){
-  const draw=p.reel?reelCard:postCard,w=p.reel?760:960,x=(W-w)/2;
+/* ---- the sharer's own look: their background, and the card exactly as their app shows it ---- */
+const dataUrl=async url=>{
+  if(!url||url.startsWith('data:'))return url||'';
+  try{const r=await fetch(url);if(!r.ok)return '';const blob=await r.blob();
+    return await new Promise(done=>{const f=new FileReader();f.onload=()=>done(f.result);f.onerror=()=>done('');f.readAsDataURL(blob)})}catch(e){return ''}
+};
+const styles=(from,to,pseudo)=>{const cs=getComputedStyle(from,pseudo);for(const k of cs)to.style.setProperty(k,cs.getPropertyValue(k));return cs};
+/* copy an element with every style written on it; this runs at once, pictures are filled in later */
+function snapshot(el){
+  const copy=el.cloneNode(true),from=[el,...el.querySelectorAll('*')],to=[copy,...copy.querySelectorAll('*')];
+  const videos=[];
+  from.forEach((f,i)=>{
+    const t=to[i];if(!(f instanceof HTMLElement||f instanceof SVGElement))return;
+    styles(f,t);
+    [...t.attributes].forEach(a=>{if(/^on/i.test(a.name))t.removeAttribute(a.name)});
+    t.style.animation='none';t.style.transition='none';
+    if(t.style.getPropertyValue('-webkit-line-clamp')!=='none'){t.style.setProperty('-webkit-line-clamp','unset');t.style.height='auto';t.style.maxHeight='none'}
+    if(f.tagName==='VIDEO')videos.push([t,{poster:f.poster,src:f.currentSrc||f.src,w:f.offsetWidth,h:f.offsetHeight}]);
+  });
+  copy.style.margin='0';
+  const box=el.getBoundingClientRect();
+  return {el:copy,videos,w:box.width,h:box.height,text:el.textContent.replace(/\s+/g,'')};
+}
+/* the backgrounds behind the card, outermost first */
+function backdrop(start){
+  const layers=[];
+  for(let n=start;n;n=n.parentElement){
+    for(const pseudo of ['::after','::before',null]){
+      const cs=getComputedStyle(n,pseudo);
+      if(pseudo&&(cs.content==='none'||cs.content==='normal'))continue;
+      if(cs.backgroundImage==='none'&&/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor))continue;
+      layers.unshift({color:cs.backgroundColor,image:cs.backgroundImage,size:cs.backgroundSize,position:cs.backgroundPosition,repeat:cs.backgroundRepeat,filter:pseudo?cs.filter:'none',opacity:pseudo?cs.opacity:'1'});
+    }
+  }
+  return layers;
+}
+async function inlineUrls(value){
+  const found=[...String(value).matchAll(/url\("([^"]+)"\)/g)].map(m=>m[1]);
+  for(const u of found){const d=await dataUrl(u);value=value.split('url("'+u+'")').join(d?'url("'+d+'")':'none')}
+  return value;
+}
+async function fill(shot){
+  for(const [node,v] of shot.videos){
+    let pic=v.poster?await dataUrl(v.poster):'';
+    if(!pic){const f=await frame(v.src);if(f)pic=f.toDataURL('image/jpeg',.85)}
+    const holder=document.createElement('div');holder.style.cssText=node.style.cssText;
+    holder.style.position='relative';holder.style.display='block';holder.style.width=v.w+'px';holder.style.height=v.h+'px';
+    holder.style.background=pic?'url("'+pic+'") center/cover no-repeat':'#222';
+    const mark=document.createElement('div');mark.textContent='\u25b6';
+    mark.style.cssText='position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font:22px/52px sans-serif;text-align:center';
+    holder.appendChild(mark);node.replaceWith(holder);
+  }
+  for(const node of [shot.el,...shot.el.querySelectorAll('*')]){
+    if(node.tagName==='IMG'){const d=await dataUrl(node.getAttribute('src'));node.removeAttribute('srcset');node.removeAttribute('loading');
+      if(!d)throw new Error('A picture on the card could not be copied');node.setAttribute('src',d)}
+    else if(node.style&&node.style.backgroundImage.includes('url('))node.style.backgroundImage=await inlineUrls(node.style.backgroundImage);
+  }
+  return shot;
+}
+/* lets the browser lay out the copied HTML and draws the result */
+async function paint(canvas,nodes,w,h){
+  const root=document.createElement('div');root.style.cssText='position:relative;overflow:hidden;width:'+w+'px;height:'+h+'px';
+  nodes.forEach(n=>root.appendChild(n));
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' width='"+canvas.width+"' height='"+canvas.height+"' viewBox='0 0 "+w+' '+h+"'><foreignObject width='"+w+"' height='"+h+"'>"+new XMLSerializer().serializeToString(root)+'</foreignObject></svg>';
+  const img=new Image();
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('Could not draw the card'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  canvas.getContext('2d').drawImage(img,0,0);
+}
+async function layerNodes(layers){
+  return Promise.all(layers.map(async l=>{
+    const d=document.createElement('div');d.style.cssText='position:absolute;inset:0';
+    Object.assign(d.style,{backgroundColor:l.color,backgroundImage:await inlineUrls(l.image),backgroundSize:l.size,backgroundPosition:l.position,backgroundRepeat:l.repeat,filter:l.filter,opacity:l.opacity});
+    return d;
+  }));
+}
+function theme(){
+  const probe=document.createElement('div');probe.className='glass card';probe.style.color='var(--mut)';
+  (document.getElementById('main')||document.body).appendChild(probe);
+  const soft=getComputedStyle(probe).color;probe.style.color='';
+  const cs=getComputedStyle(probe),t={card:cs.backgroundColor,ink:cs.color,soft};
+  probe.remove();return t;
+}
+/* what the sharer is looking at when they tap Share */
+function look(card){
+  const out={theme:theme(),layers:backdrop(card?card.parentElement:document.getElementById('main')||document.body),shot:null};
+  if(card)try{out.shot=snapshot(card)}catch(e){console.warn(e)}
+  return out;
+}
+
+async function background(c,seen,w,h){
+  c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  if(!seen.layers.length)return;
+  /* drawn at phone size, then enlarged, so patterns keep their scale */
+  const back=document.createElement('canvas');back.width=w;back.height=h;
+  try{await paint(back,await layerNodes(seen.layers),w/3,h/3);c.drawImage(back,0,0)}
+  catch(e){console.warn(e);seen.layers.forEach(l=>{c.fillStyle=l.color;c.fillRect(0,0,w,h)})}
+}
+const toFile=(canvas,p)=>new Promise((ok,no)=>canvas.toBlob(b=>b?ok(new File([b],'xtrendz-'+(p.reel?'reel':'post')+'-'+p.id+'.jpg',{type:'image/jpeg'})):no(new Error('Could not create the card')),'image/jpeg',.92));
+async function render(p,seen){
+  /* the real card from the screen, when it shows the whole post */
+  const shot=!p.reel&&seen.shot;
+  if(shot&&shot.w&&shot.text.includes(p.text.replace(/\s+/g,''))){
+    try{
+      await fill(shot);
+      const scale=Math.min(3.2,(W-80)/shot.w),cardW=shot.w*scale;
+      /* measure after unfolding any shortened text */
+      const probe=document.createElement('div');probe.style.cssText='position:fixed;left:-10000px;top:0;width:'+shot.w+'px';probe.appendChild(shot.el);document.body.appendChild(probe);
+      const cardH=shot.el.getBoundingClientRect().height;probe.remove();
+      const canvas=document.createElement('canvas');canvas.width=W;canvas.height=Math.max(1920,Math.ceil(cardH*scale)+200);
+      const c=canvas.getContext('2d');await background(c,seen,W,canvas.height);
+      const layer=document.createElement('canvas');layer.width=Math.round(cardW);layer.height=Math.ceil(cardH*scale);
+      await paint(layer,[shot.el],shot.w,cardH);
+      c.drawImage(layer,Math.round((W-layer.width)/2),Math.round((canvas.height-layer.height)/2));
+      return await toFile(canvas,p);
+    }catch(e){console.warn('copying the card failed, drawing it instead',e)}
+  }
+  const draw=p.reel?reelCard:postCard,w=p.reel?760:960,x=(W-w)/2,t=seen.theme;
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=10;
-  const tall=Math.ceil(draw(canvas.getContext('2d'),p,0,0,w))+70;
+  const tall=Math.ceil(draw(canvas.getContext('2d'),p,0,0,w,t))+70;
   canvas.height=Math.max(1920,tall+160);
   const c=canvas.getContext('2d'),y=Math.round((canvas.height-tall)/2);
-  c.fillStyle='#fff';c.fillRect(0,0,W,canvas.height);
+  await background(c,seen,W,canvas.height);
   c.save();c.shadowColor='rgba(0,0,0,.18)';c.shadowBlur=40;c.shadowOffsetY=12;
-  c.fillStyle=p.reel?'#15132a':'#fff';round(c,x,y,w,tall,40);c.fill();c.restore();
-  if(!p.reel){c.strokeStyle='#e3e3ea';c.lineWidth=2;round(c,x,y,w,tall,40);c.stroke()}
-  draw(c,p,x,y,w);
+  c.fillStyle=p.reel?'#15132a':t.card;round(c,x,y,w,tall,40);c.fill();c.restore();
+  draw(c,p,x,y,w,t);
   c.fillStyle=p.reel?'#9d8cff':'#7b5fd9';c.font='700 30px '+FONT;c.fillText(p.reel?'Xtrendz Reel':'Xtrendz',x+PAD,y+tall-34);
-  return new Promise((ok,no)=>canvas.toBlob(b=>b?ok(new File([b],'xtrendz-'+(p.reel?'reel':'post')+'-'+p.id+'.jpg',{type:'image/jpeg'})):no(new Error('Could not create the card')),'image/jpeg',.9));
+  return toFile(canvas,p);
 }
 
 /* ---- where it goes ---- */
@@ -252,9 +366,18 @@ function preview(box,p){
   inner.appendChild(txt('div','xsh-note',p.reel?'Original reel preview':'Original post preview'));
   box.append(who,inner);
 }
+/* remember which card's Share button was tapped */
+let tapped=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[onclick*="sharePost("]');
+  if(b)tapped={button:b,card:b.closest('.card')};
+},true);
 window.sharePost=id=>{
   if(!XDB.live())return toast('Sign in to share');
   close();
+  const tappedCard=tapped&&tapped.button.isConnected&&String(tapped.button.getAttribute('onclick')).includes(String(id))?tapped.card:null;
+  tapped=null;
+  const seen=look(tappedCard);
   const back=open=h('div','xsh-back'),sheet=h('div','xsh');sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
   sheet.innerHTML="<div class='xsh-grip'></div><div class='xsh-head'><b>Share post</b><button class='xsh-x' aria-label='Close'>×</button></div><div class='xsh-sub'>Share this post with your friends or across other platforms.</div>";
   const main=h('div'),panel=h('div');panel.hidden=true;
@@ -264,7 +387,7 @@ window.sharePost=id=>{
 
   const post=collect(id,true).then(p=>{if(!p)throw new Error('This post is not available.');return p});
   let card=null;
-  const makeCard=()=>card||(card=post.then(render).catch(e=>{card=null;throw e}));
+  const makeCard=()=>card||(card=post.then(p=>render(p,seen)).catch(e=>{card=null;throw e}));
   const allowed=p=>p.own||(p.audience==='public'&&(!p.quoted||p.quoted.own||p.quoted.audience==='public'));
   post.then(p=>{
     if(open!==back)return;
