@@ -43,7 +43,7 @@ function draw(){
 }
 
 /* ---- notifications ---- */
-const TITLES={like:'liked your post',comment:'commented on your post',message:'sent you a message',message_request:'sent you a message request',friend_request:'sent you a friend request',friend_accept:'accepted your friend request',follow:'followed you',call:'is calling you',market_new_order:'placed an order',market_seller_pass:'Seller pass verified',wallet_deposit_successful:'Wallet deposit successful'};
+const TITLES={group_mention:'tagged you in a group',like:'liked your post',comment:'commented on your post',message:'sent you a message',message_request:'sent you a message request',friend_request:'sent you a friend request',friend_accept:'accepted your friend request',follow:'followed you',call:'is calling you',market_new_order:'placed an order',market_seller_pass:'Seller pass verified',wallet_deposit_successful:'Wallet deposit successful'};
 const title=t=>TITLES[t]||(/^market_order_/.test(t)?'Order '+t.slice(13).replace(/_/g,' '):t.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()));
 const system=t=>/^(market_seller_pass|wallet_)/.test(t);
 let list=[],who={},picked=null;
