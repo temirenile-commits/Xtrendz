@@ -9,7 +9,7 @@ css.textContent=`.ntt{display:flex;overflow-x:auto;scrollbar-width:none;border-b
 document.head.appendChild(css);
 const CATS=['All','Messages','Calls','Social','Requests','Shop','Wallet'];
 const cat=t=>/^market_|^shop_/.test(t)?'Shop':/^wallet/.test(t)?'Wallet':/request|friend_accept/.test(t)?'Requests':/call/.test(t)?'Calls':/message/.test(t)?'Messages':/like|comment|follow|mention|repost|quote|reply/.test(t)?'Social':'';
-const TITLES={group_mention:'tagged you in a group',like:'liked your post',comment:'commented on your post',reply:'replied to you',mention:'mentioned you',repost:'reposted your post',quote:'quoted your post',follow:'followed you',message:'sent you a message',message_request:'sent you a message request',friend_request:'sent you a friend request',friend_accept:'accepted your friend request',call:'called you',missed_call:'called you (missed)',live:'is live',shop_inquiry:'sent a shop message',market_new_order:'placed an order',market_seller_pass:'Seller pass verified',wallet_deposit_successful:'Wallet deposit successful'};
+const TITLES={group_call:'started a group call',group_mention:'tagged you in a group',like:'liked your post',comment:'commented on your post',reply:'replied to you',mention:'mentioned you',repost:'reposted your post',quote:'quoted your post',follow:'followed you',message:'sent you a message',message_request:'sent you a message request',friend_request:'sent you a friend request',friend_accept:'accepted your friend request',call:'called you',missed_call:'called you (missed)',live:'is live',shop_inquiry:'sent a shop message',market_new_order:'placed an order',market_seller_pass:'Seller pass verified',wallet_deposit_successful:'Wallet deposit successful'};
 const title=t=>TITLES[t]||t.replace(/^market_/,'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 let rows=[],who={},at=0;
 
@@ -44,7 +44,7 @@ function draw(){
 const mark=(filter,n)=>XDB.rest('notifications?'+filter,'PATCH',{read_at:new Date().toISOString()},'return=minimal').then(()=>{n.forEach(x=>x.read_at=x.read_at||new Date().toISOString())});
 async function go(n){
   const t=n.notification_type,id=n.entity_id,name=who[n.actor_id];
-  if(t==='group_mention')return window.xtOpenConversation?xtOpenConversation(id):openS('ChatsInbox');
+  if(t==='group_mention'||t==='group_call')return window.xtOpenConversation?xtOpenConversation(t==='group_call'?n.payload.conversation_id:id):openS('ChatsInbox');
   if(t==='shop_inquiry')return openS('XtShopInbox');
   if(t==='market_new_order'||t==='market_seller_pass')return openS('MyActivity',0,'seller');
   if(/^market_order_/.test(t)){
