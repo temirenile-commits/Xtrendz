@@ -7,28 +7,33 @@ async function addFriend(name){
     toast('Friend request sent');
   }catch(e){toast(e.message||'Could not send friend request')}
 }
-/* Rows with "Add friend" and "Message": long names are cut with an ellipsis; avatar and buttons never shrink. */
+/* Rows with "Add friend" and "Message": long names are cut with an ellipsis; avatar and buttons never shrink.
+   The controls may be buttons, spans or links, so they are found by their label. */
 function xtFitRows(){
-  const set=(el,css)=>Object.assign(el.style,css),cut={display:'block',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:'100%'};
-  document.querySelectorAll('button').forEach(add=>{
-    if(add.dataset.fit||!/^add friend$/i.test(add.textContent.trim()))return;
-    let row=add.parentElement,handle=null;
-    for(let i=0;row&&i<4;i++,row=row.parentElement){
+  const set=(el,css)=>Object.entries(css).forEach(([k,v])=>el.style.setProperty(k,v,'important'));
+  const cut={display:'block',overflow:'hidden','text-overflow':'ellipsis','white-space':'nowrap','max-width':'100%'};
+  const any='button,span,a,div[onclick],[role="button"]';
+  const label=x=>x.textContent.replace(/\s+/g,' ').trim().toLowerCase();
+  document.querySelectorAll(any).forEach(add=>{
+    if(add.dataset.fit||label(add)!=='add friend')return;
+    let row=add.parentElement,handle=null,actions=[];
+    for(let i=0;row&&i<5;i++,row=row.parentElement){
+      actions=[...row.querySelectorAll(any)].filter(x=>['add friend','message'].includes(label(x)));
       handle=[...row.querySelectorAll('*')].find(x=>!x.children.length&&x.textContent.trim().startsWith('@'));
-      if(handle&&[...row.querySelectorAll('button')].some(b=>/^message$/i.test(b.textContent.trim())))break;
+      if(handle&&actions.some(x=>label(x)==='message'))break;
       handle=null;
     }
     if(!row||!handle)return;
-    add.dataset.fit=1;
-    set(row,{display:'flex',flexWrap:'nowrap',alignItems:'center',gap:'10px'});
     const column=handle.parentElement;
     if(column===row)return;
-    [...column.children].forEach(x=>set(x,cut));
+    add.dataset.fit=1;
+    set(row,{display:'flex','flex-wrap':'nowrap','align-items':'center',gap:'8px'});
+    [...column.children].forEach(x=>{if(x.tagName!=='BR')set(x,cut);else x.style.display='none'});
     for(let el=column;el!==row;el=el.parentElement){
-      set(el,{flex:'1 1 0',minWidth:'0'});
+      set(el,{flex:'1 1 0','min-width':'0',overflow:'hidden'});
       [...el.parentElement.children].forEach(x=>{if(x!==el)set(x,{flex:'0 0 auto'})});
     }
-    row.querySelectorAll('button').forEach(b=>set(b,{flex:'0 0 auto',width:'auto',whiteSpace:'nowrap',margin:'0',padding:'10px 12px'}));
+    actions.forEach(b=>set(b,{flex:'0 0 auto',width:'auto','min-width':'0','white-space':'nowrap',margin:'0',padding:'10px'}));
   });
 }
 setInterval(xtFitRows,400);
