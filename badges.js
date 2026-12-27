@@ -2,7 +2,9 @@
 (()=>{
 const LABEL={official:'Xtrendz official',news:'Verified news channel',music:'Verified musician',podcast:'Verified podcast',movies:'Verified movie publisher',creator:'Verified creator',business:'Premium business',premium:'Premium',group:'Verified group'};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.xtbg{display:inline-block;width:1.2em;height:1.2em;margin-left:4px;vertical-align:-.22em;object-fit:contain}
-.xtbg.t{width:auto;height:auto;color:#3d9bfc;font-style:normal;vertical-align:baseline}`}));
+.xtbg.t{width:auto;height:auto;color:#3d9bfc;font-style:normal;vertical-align:baseline}
+/* the new badge replaces the old white tick */
+.xtbg~.vb{display:none!important}`}));
 let list=new Map(),at=0,busy=false;
 async function load(){
   if(busy)return;busy=true;
