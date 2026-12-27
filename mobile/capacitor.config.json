@@ -1,0 +1,9 @@
+{
+  "appId": "com.xtrendz.app",
+  "appName": "Xtrendz",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "CapacitorUpdater": { "autoUpdate": false, "appReadyTimeout": 20000, "statsUrl": "" }
+  }
+}
