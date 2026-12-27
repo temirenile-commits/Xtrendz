@@ -4,7 +4,12 @@ const LABEL={official:'Xtrendz official',news:'Verified news channel',music:'Ver
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`.xtbg{display:inline-block;width:1.2em;height:1.2em;margin-left:4px;vertical-align:-.22em;object-fit:contain}
 .xtbg.t{width:auto;height:auto;color:#3d9bfc;font-style:normal;vertical-align:baseline}
 /* the new badge replaces the old white tick */
-.xtbg~.vb{display:none!important}`}));
+.xtbg~.vb{display:none!important}
+/* news channels: platinum ribbon instead of the white tick */
+.vb[title='Verified channel']{display:inline-block!important;width:1.3em!important;height:1.3em!important;padding:0!important;border:0!important;box-shadow:none!important;vertical-align:-.25em;background:url(/badges/news.png) center/contain no-repeat!important}
+.vb[title='Verified channel']>*{display:none!important}
+.vb.xtoff{background-image:url(/badges/official.png)!important}
+.xtbg~.vb[title='Verified channel']{display:none!important}`}));
 let list=new Map(),at=0,busy=false;
 async function load(){
   if(busy)return;busy=true;
@@ -22,6 +27,7 @@ function badge(kind){
 const near=(el,user)=>{for(let n=el,i=0;n&&i<3;n=n.parentElement,i++)if((n.textContent||'').toLowerCase().includes('@'+user))return true;return false};
 function scan(){
   if(!XDB.live()||document.hidden)return;
+  document.querySelectorAll(".vb[title='Verified channel']").forEach(v=>{const t=v.previousSibling;if(t&&/Xtrendz News\s*$/.test(t.textContent))v.classList.add('xtoff')});
   if(Date.now()-at>60000)load();
   document.querySelectorAll('b,strong,h1,h2,h3,h4').forEach(el=>{
     if(el.closest('[contenteditable]'))return;
