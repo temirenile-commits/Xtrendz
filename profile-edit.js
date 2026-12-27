@@ -32,4 +32,5 @@ window.openS=function(n){
   if(n==='EditProfile'&&XDB.live())return edit().catch(e=>toast(e.message||'Could not open your profile'));
   return nav.apply(this,arguments);
 };
+document.head.appendChild(Object.assign(document.createElement('script'),{src:'official.js'}));
 })();
