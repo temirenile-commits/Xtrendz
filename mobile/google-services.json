@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "999094364069",
+    "project_id": "com-xtrendz-app",
+    "storage_bucket": "com-xtrendz-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:999094364069:android:c625c0ef37e436793e2a4c",
+        "android_client_info": {
+          "package_name": "com.xtrendz.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcdmRFT9oC3VR9NGyCjRED5iCDHzbsCsg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

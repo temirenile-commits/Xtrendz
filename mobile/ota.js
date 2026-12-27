@@ -34,3 +34,23 @@
   addEventListener('online',check);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
+
+/* Android push notifications. The notification carries no message text. */
+(async()=>{
+  const N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;
+  if(!N)return;
+  let token=null,sent='';
+  const save=async()=>{
+    if(!token||typeof XDB==='undefined'||!XDB.live())return;
+    const mark=AUTH.uid()+token;if(mark===sent)return;
+    try{await XDB.rest('rpc/register_device','POST',{p_token:token,p_platform:'android'});sent=mark}catch(e){console.warn('[push]',e)}
+  };
+  try{
+    await N.addListener('registration',t=>{token=t.value;save()});
+    await N.addListener('registrationError',e=>console.warn('[push]',e));
+    await N.addListener('pushNotificationReceived',()=>{if(window.XtLocal)XtLocal.sync()});
+    await N.addListener('pushNotificationActionPerformed',()=>{if(window.XtLocal)XtLocal.sync();openS('ChatsInbox')});
+    if((await N.requestPermissions()).receive==='granted')await N.register();
+  }catch(e){console.warn('[push]',e)}
+  setInterval(save,5000);
+})();
