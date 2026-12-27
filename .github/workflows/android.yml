@@ -1,0 +1,50 @@
+name: Android app
+on:
+  push:
+    branches: [main, staging, development]
+    paths-ignore: ['**.md', 'docs/**', 'supabase/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+env:
+  SUPABASE_URL: https://ucsjrhltxcpqwcyoptfg.supabase.co
+  CHANNEL: ${{ github.ref_name == 'main' && 'production' || github.ref_name == 'staging' && 'staging' || 'development' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build web app
+        run: sh mobile/build-www.sh
+      - name: Publish over-the-air update
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY secret is missing, so no update was published"
+          else
+            sh mobile/publish.sh
+          fi
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build test APK
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: mobile
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionName \"[^\"]*\"/versionName \"$(cat native-version)\"/; s/versionCode [0-9]*/versionCode $(cat build-number)/" android/app/build.gradle
+          cd android && ./gradlew assembleDebug
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: xtrendz-test-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
