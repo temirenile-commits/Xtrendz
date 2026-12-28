@@ -1,5 +1,8 @@
 /* XTREND login page, plus the logo colours for all auth screens. Load after auth-ui.js. */
 (()=>{
+/* auth-ui.js forces the auth overlay to display:block!important, which stops the app hiding it after sign-in.
+   Drop that one rule so the app's own show/hide works again. */
+document.querySelectorAll('style').forEach(s=>{const bad='#auth.xa{display:block!important}';if(s.textContent.includes(bad))s.textContent=s.textContent.replace(bad,'')});
 const svg=d=>`<svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='${d}'/></svg>`;
 document.head.insertAdjacentHTML('beforeend',`<style>
 #auth.xa.xl .xw{display:flex;flex-direction:column;min-height:100%}#auth.xa.xl .xw>:first-child{margin-top:4vh}
