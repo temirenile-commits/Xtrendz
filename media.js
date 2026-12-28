@@ -227,6 +227,7 @@ const form=mode=>{
   "<div class='fld'><label>Audience</label><select id='cpa'><option value='public'>Public</option><option value='followers'>Followers</option><option value='friends'>Friends</option></select></div>"+
   "<div class='fld'><label>Identity</label><select id='cpm' onchange='$(\"cpg\").style.display=this.value==\"group_anonymous\"?\"block\":\"none\"'><option value='none'>Post as me</option><option value='anonymous'>Anonymous</option><option value='group_anonymous'>Anonymous group</option></select><input id='cpg' style='display:none;margin-top:8px' placeholder='Group label (for example, Campus group)'></div>"+
   "<div class='fld'><label class='sc' for='cpf'>"+ic('camera',15)+(mode?' Add a video or photos':' Add photos, video, or audio')+"</label><input id='cpf' type='file' accept='"+(mode?'image/*,video/*':'image/*,video/*,audio/*')+"' multiple onchange='cpFilesR()' style='display:none'><div id='cpfl'></div></div>"+
+  (mode?'':window.xtPollField?xtPollField():'')+
   "<small id='cpn' style='display:block;color:var(--mut)'></small><button class='btn' id='cpb' style='padding:13px;width:100%;margin-top:12px' onclick='cpPub()'>"+(mode?'Publish Reel':'Publish')+"</button>";
 };
 S.CreatePost=id=>{
@@ -303,6 +304,8 @@ window.cpPub=async()=>{
   if(publishing)return;
   const t=$('cpt').value.trim(),aud=$('cpa').value,mode=$('cpm').value,group=$('cpg').value.trim()||null,asReel=reel||hasVideo(),b=$('cpb');
   if(!t&&!files.length)return toast('Write something or choose media first');
+  let poll=null;try{poll=window.xtPollValue?xtPollValue():null}catch(e){return toast(e.message)}
+  if(poll&&!t)return toast('Write your poll question in the post');
   if(mode==='group_anonymous'&&!group)return toast('Add a group label for an anonymous group post');
   if(!XDB.live())return toast('Sign in to publish and upload media');
   publishing=true;b.disabled=true;b.textContent='Publishing...';
@@ -320,6 +323,7 @@ window.cpPub=async()=>{
         if(s)await put(row.id,s,POSTER+i,made,()=>{});else toast('No preview picture could be made for this video');
       }
     }
+    if(poll)await XDB.rest('rpc/post_poll_create','POST',{p_post:row.id,p_options:poll.options,p_multi:poll.multi});
     await rest('posts?id=eq.'+enc(row.id),'PATCH',{status:'published'});
   }catch(e){
     if(row)await undo(row.id,made);

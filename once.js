@@ -18,6 +18,7 @@ async function pack(file){
   c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   return ['image',c.toDataURL('image/jpeg',.8)];
 }
+window.xtOnce={pack};
 function create(){
   if(!XDB.live())return toast('Sign in first');
   const conv=(window.xtChatConv&&xtChatConv())||null,s=sheet();
@@ -99,7 +100,7 @@ function tiles(){
   }
 }
 new MutationObserver(tiles).observe(document.body,{childList:true,subtree:true});
-setInterval(()=>{fab.style.display=XDB.live()&&window.xtChatConv&&xtChatConv()?'block':'none';tiles()},700);
+setInterval(()=>{fab.style.display='none';tiles()},700);
 const linked=(location.hash.match(/#once=([0-9a-f-]{36})/)||[])[1];
 if(linked){const t=setInterval(()=>{if(XDB.live()){clearInterval(t);open(linked)}},700)}
 })();

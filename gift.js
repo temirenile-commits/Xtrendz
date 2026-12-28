@@ -133,7 +133,7 @@ fab.style.cssText='position:fixed;right:10px;bottom:calc(150px + env(safe-area-i
 fab.onclick=create;document.body.append(fab);
 let linked=(location.hash.match(/#gift=([a-f0-9]{32})/)||[])[1];
 setInterval(()=>{
-  const show=XDB.live()&&((window.xtChatConv&&xtChatConv())||CUR==='HomeFeed'||CUR==='XtWallet');
+  const show=XDB.live()&&(CUR==='HomeFeed'||CUR==='XtWallet');
   fab.style.display=show?'block':'none';
   document.body.classList.toggle('xt-form',CUR==='GroupInfo');
   if(linked&&XDB.live()){const c=linked;linked=null;open(c)}

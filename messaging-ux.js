@@ -4,9 +4,6 @@
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
 document.head.appendChild(el('style','',`
 button[aria-label="Send view once"],button[aria-label="Send an XDrop"],#xtpollchip,#xtanonchip{display:none!important}
-#xtquick{display:flex;gap:8px;overflow-x:auto;flex:none;padding:8px 10px}
-#xtquick button{flex:1 0 74px;border:0;border-radius:12px;padding:8px 6px;background:#8882;color:inherit;font:inherit;font-size:12px;cursor:pointer}
-#xtquick span{display:block;font-size:19px}
 .xs .xs-grid{grid-template-columns:repeat(3,1fr)}
 .xs-react{display:flex;gap:8px;overflow-x:auto;flex:none;padding:4px 12px}.xs-react button{flex:1 0 46px;border:0;border-radius:12px;padding:8px;background:#232a30;font-size:22px;cursor:pointer}
 .xtm{display:block;width:240px;max-width:100%;border-radius:16px;background:#202b3c;color:#fff;padding:14px;text-align:center;cursor:pointer;margin:4px 0;white-space:normal}
@@ -18,23 +15,10 @@ button[aria-label="Send view once"],button[aria-label="Send an XDrop"],#xtpollch
 /* ---- composer quick tools: these replace the floating buttons and header pills ---- */
 const conv=()=>(window.xtChatConv&&xtChatConv())||null;
 const fab=label=>{const b=document.querySelector('button[aria-label="'+label+'"]');if(b)b.click();else toast('Still loading. Try again')};
-function tool(box,icon,label,run){const b=el('button');b.type='button';b.append(el('span','',icon),label);b.onclick=e=>{e.stopPropagation();run()};box.append(b)}
 function composer(){
-  const bar=document.querySelector('.cmpz'),old=$('xtquick');
-  if(!bar||!XDB.live()){if(old)old.remove();return}
-  const group=!!$('xtpollchip'),anon=!!$('xtanonchip'),key=conv()+'|'+group+anon;
-  let box=old;
-  if(!box||box.dataset.key!==key||bar.nextElementSibling!==box){
-    if(box)box.remove();box=el('div');box.id='xtquick';box.dataset.key=key;
-    if(group)tool(box,'\ud83d\udcca','Poll',()=>openS('GroupPolls',0,conv()));
-    tool(box,'\ud83d\udc41','View once',()=>fab('Send view once'));
-    if(anon)tool(box,'\ud83d\udd76','Anonymous',()=>openS('GroupAnon',0,conv()));
-    tool(box,'\ud83c\udf81','XDrop',()=>fab('Send an XDrop'));
-    bar.after(box);
-  }
+  if(!document.querySelector('.cmpz')||!XDB.live())return;
   const sheet=document.querySelector('.xs');
   if(!sheet)return;
-  if(sheet.previousElementSibling===bar)box.after(sheet);
   const top=sheet.querySelector('.xs-top');
   if(top&&!sheet.querySelector('.xs-react')){
     const row=el('div','xs-react');

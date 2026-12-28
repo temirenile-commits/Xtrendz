@@ -143,20 +143,19 @@ function setAnon(conv){
   let note=$('xtanonnote');
   if(!conv){if(note)note.remove();return}
   const bar=document.querySelector('.cmpz');if(!bar)return;
-  if(!note){note=el('button','sc','🕶 Posting as Anonymous (text only). Tap to stop');note.id='xtanonnote';note.type='button';note.style.cssText='display:block;margin:4px auto';note.onclick=()=>setAnon(null);bar.before(note)}
+  if(!note){note=el('button','sc','🕶 Posting as Anonymous (text only). Tap to stop');note.id='xtanonnote';note.type='button';note.style.cssText='display:block;margin:4px auto;flex:none';note.onclick=()=>setAnon(null);($('tlx')||bar).before(note)}
 }
-document.addEventListener('click',async e=>{
-  const b=e.target.closest&&e.target.closest('#xtquick button');
-  if(!b||!/Anonymous/.test(b.textContent))return;
-  e.stopPropagation();
+/* switched from the composer's attach menu */
+window.xtAnonOn=()=>!!anonFor&&anonFor===chatConv();
+window.xtAnonToggle=async()=>{
   const conv=chatConv();if(!conv)return;
   if(anonFor)return setAnon(null);
   try{
     xtDropOpts(conv);const o=await xtGroupOpts(conv);
     if(!allowed(o))return toast(o.anon_by==='off'?'Anonymous posting is turned off.':'Only admins can post anonymously here.');
-    setAnon(conv);const box=$('cIx');if(box)box.focus();
+    setAnon(conv);
   }catch(x){toast(x.message||'Something went wrong')}
-},true);
+};
 const sendChat=window.cSend;
 let posting=false;
 window.cSend=function(...a){

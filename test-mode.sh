@@ -74,3 +74,5 @@ echo '<script src="explore.js"></script>' >> index.html
 # Sign in, create account, reset password and code screens (website and app).
 # auth-login.js must stay after auth-ui.js.
 echo '<script src="auth-ui.js"></script><script src="auth-login.js"></script>' >> index.html
+# Poll and XDrop cards that match the message composer.
+echo '<script src="chat-cards.js"></script>' >> index.html
