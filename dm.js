@@ -13,8 +13,33 @@ body.xt-dm .chd{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}
 #rfx .rl .rside .ra svg{width:25px;height:25px}
 #rfx .rl .rside .ra small{font-size:10px;line-height:11px;margin:0}
 #rfx .rl .rside .xr-disc{width:32px;height:32px;margin-top:4px}
-#rfx .rv{touch-action:manipulation}`;
+#rfx .rv{touch-action:manipulation}
+/* the composer takes only the height it needs, so the chat keeps the rest of the screen */
+iframe[title="Message composer"]{flex:none!important;height:var(--xt-h,76px)!important}
+iframe[title="Message composer"].xt-studio{position:fixed;inset:0;z-index:99999;height:100%!important;background:#141a1f!important}`;
 document.head.appendChild(css);
+
+/* measure what the composer is showing: the bar alone, a short menu, or a full picker like the original page */
+function fitComposer(){
+  const frame=document.querySelector('iframe[title="Message composer"]'),doc=frame&&frame.contentDocument;
+  const bar=doc&&doc.getElementById('bar'),panel=doc&&doc.getElementById('panel');
+  if(!bar||!panel)return;
+  if(!doc.getElementById('xt-fit')){
+    const style=doc.createElement('style');style.id='xt-fit';
+    style.textContent='#app .panel{max-height:calc(100% - 84px)!important}#app #panel:has(.grid),#app #panel:has(section){height:calc(100% - 84px)!important}';
+    doc.head.appendChild(style);
+  }
+  const studio=!!doc.getElementById('studio'),screen=window.visualViewport?visualViewport.height:innerHeight;
+  const full=!panel.hidden&&!!panel.querySelector('.grid,section,.chips');
+  const height=panel.hidden?bar.offsetHeight:full?Math.round(screen*.66):Math.min(Math.round(screen*.66),bar.offsetHeight+panel.scrollHeight);
+  frame.classList.toggle('xt-studio',studio);
+  const value=Math.max(60,height)+'px';
+  if(frame.style.getPropertyValue('--xt-h')===value)return;
+  const log=$('tlx'),atEnd=log&&log.scrollHeight-log.scrollTop-log.clientHeight<80;
+  frame.style.setProperty('--xt-h',value);
+  if(atEnd)log.scrollTop=log.scrollHeight;
+}
+setInterval(fitComposer,150);
 function sync(){
   const on=(CUR==='PrivateChat'||CUR==='GroupChat')&&!!document.querySelector('#main .chd');
   if(document.body.classList.contains('xt-dm')===on)return;
