@@ -30,6 +30,18 @@ echo '<script src="fixes.js"></script>' >> index.html
 echo '<script src="avatar.js"></script>' >> index.html
 # Grouped alerts and labelled call buttons.
 echo '<script src="comms.js"></script>' >> index.html
+
+# Backblaze B2 media. It must load before media.js so the first feed can show B2 files.
+sed -i "s|,'b2-media\.js'||" dm.js
+echo '<script src="b2-media.js"></script>' >> index.html
+# Post and Reel photos and videos upload to B2 (Supabase only if B2 fails or the file is over 25 MB).
+sed -i "s|const key=it\.raw\.bucket_id|if(it.raw.object_path.startsWith('b2/')){el.src=await XDB.mediaUrl(it.raw);return}&|" media.js
+sed -i "s|await send(path,file,progress);made\.paths\.push(path);|let bz=null;if(file.size<=26214400){try{const rr=await fetch(SB.url+'/functions/v1/media',{method:'POST',headers:{apikey:SB.anonKey,Authorization:'Bearer '+apiTok(),'x-feature':'post','Content-Type':file.type},body:file});if(rr.ok)bz=(await rr.json()).path}catch(e){}}if(!bz){await send(path,file,progress);made.paths.push(path)}|" media.js
+sed -i "s|object_path:path,feature:'post'|object_path:bz?bz:path,feature:'post'|" media.js
+grep -q "startsWith('b2/'))" media.js
+grep -q "'x-feature':'post'" media.js
+grep -q "object_path:bz?bz:path" media.js
+
 # Post and Reel media, composer, Reels viewer and saved comments. Keep last.
 sed -i 's|POSTS\.splice(0,POSTS\.length,\.\.\.mapped);|if(window.xtLoadFeed)return window.xtLoadFeed();&|' index.html
 grep -q 'return window.xtLoadFeed();POSTS' index.html
