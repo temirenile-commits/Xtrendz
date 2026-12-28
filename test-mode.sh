@@ -71,3 +71,6 @@ echo '<script src="group-wallet.js"></script>' >> index.html
 echo '<script src="group-signers.js"></script>' >> index.html
 # Search start page and the Discover video grid in Reels (website and app). Keep last.
 echo '<script src="explore.js"></script>' >> index.html
+# Sign in, create account, reset password and code screens (website and app).
+# auth-login.js must stay after auth-ui.js.
+echo '<script src="auth-ui.js"></script><script src="auth-login.js"></script>' >> index.html
