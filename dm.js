@@ -14,16 +14,17 @@ body.xt-dm .chd{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}
 #rfx .rl .rside .ra small{font-size:10px;line-height:11px;margin:0}
 #rfx .rl .rside .xr-disc{width:32px;height:32px;margin-top:4px}
 #rfx .rv{touch-action:manipulation}
-/* the composer takes only the height it needs, so the chat keeps the rest of the screen */
-iframe[title="Message composer"]{flex:none!important;height:var(--xt-h,76px)!important}
-iframe[title="Message composer"].xt-studio{position:fixed;inset:0;z-index:99999;height:100%!important;background:#141a1f!important}`;
+/* the composer floats over the chat: no strip, border or board behind it */
+*:has(>iframe[title="Message composer"]){position:relative}
+iframe[title="Message composer"]{position:absolute!important;left:0;right:0;bottom:var(--xt-b,0px);width:100%;z-index:5;border:0!important;background:transparent!important;height:var(--xt-h,76px)!important}
+iframe[title="Message composer"].xt-studio{position:fixed!important;inset:0;z-index:99999;height:100%!important;background:#141a1f!important}`;
 document.head.appendChild(css);
 
 /* measure what the composer is showing: the bar alone, a short menu, or a full picker like the original page */
 function fitComposer(){
   const frame=document.querySelector('iframe[title="Message composer"]'),doc=frame&&frame.contentDocument;
-  const bar=doc&&doc.getElementById('bar'),panel=doc&&doc.getElementById('panel');
-  if(!bar||!panel)return;
+  const bar=doc&&doc.getElementById('bar'),panel=doc&&doc.getElementById('panel'),log=$('tlx');
+  if(!bar||!panel){if(log&&!frame)log.style.removeProperty('padding-bottom');return}
   if(!doc.getElementById('xt-fit')){
     const style=doc.createElement('style');style.id='xt-fit';
     style.textContent='#app .panel{max-height:calc(100% - 84px)!important}#app #panel:has(.grid),#app #panel:has(section){height:calc(100% - 84px)!important}';
@@ -31,12 +32,19 @@ function fitComposer(){
   }
   const studio=!!doc.getElementById('studio'),screen=window.visualViewport?visualViewport.height:innerHeight;
   const full=!panel.hidden&&!!panel.querySelector('.grid,section,.chips');
-  const height=panel.hidden?bar.offsetHeight:full?Math.round(screen*.66):Math.min(Math.round(screen*.66),bar.offsetHeight+panel.scrollHeight);
+  const height=Math.max(60,panel.hidden?bar.offsetHeight:full?Math.round(screen*.66):Math.min(Math.round(screen*.66),bar.offsetHeight+panel.scrollHeight));
   frame.classList.toggle('xt-studio',studio);
-  const value=Math.max(60,height)+'px';
-  if(frame.style.getPropertyValue('--xt-h')===value)return;
-  const log=$('tlx'),atEnd=log&&log.scrollHeight-log.scrollTop-log.clientHeight<80;
-  frame.style.setProperty('--xt-h',value);
+  /* keep any buttons the app shows under the composer uncovered */
+  let below=0;
+  for(let n=frame.nextElementSibling;n;n=n.nextElementSibling)if(getComputedStyle(n).position!=='absolute'&&getComputedStyle(n).position!=='fixed')below+=n.offsetHeight;
+  frame.style.setProperty('--xt-b',below+'px');
+  frame.style.setProperty('--xt-h',height+'px');
+  /* the newest messages rest above the composer, older ones scroll behind it */
+  if(!log)return;
+  const space=height+8+'px';
+  if(log.style.paddingBottom===space)return;
+  const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+  log.style.setProperty('padding-bottom',space,'important');
   if(atEnd)log.scrollTop=log.scrollHeight;
 }
 setInterval(fitComposer,150);
