@@ -61,15 +61,17 @@ function view(src){
   over.append(img);document.body.append(over);
 }
 window.addEventListener('click',e=>{
-  const a=e.target.closest&&e.target.closest('#tlx .bub a');
-  const img=a&&a.querySelector('img');
+  if(!e.target.closest)return;
+  const a=e.target.closest('#tlx .bub a');
+  const img=a?a.querySelector('img'):e.target.closest('.gpg img');
   if(!img)return;
   e.preventDefault();e.stopPropagation();
   if(img.getAttribute('src'))view(img.src);
 },true);
 /* no long-press menu with "open" or "copy address" on chat media */
-document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#tlx .bub img,#tlx .bub video,#tlx .bub a'))e.preventDefault()},true);
-document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#tlx .bub img,#tlx .bub a{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'}));
+const GUARD='#tlx .bub img,#tlx .bub video,#tlx .bub a,.gpg>*';
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest(GUARD))e.preventDefault()},true);
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#tlx .bub img,#tlx .bub a,.gpg>*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'}));
 
 const upload=XDB.uploadFile.bind(XDB);
 XDB.uploadFile=async(...args)=>{
