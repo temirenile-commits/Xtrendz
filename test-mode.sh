@@ -69,5 +69,7 @@ echo '<script src="reels-tabs.js"></script>' >> index.html
 # Group wallet alerts and two-person transfers on the group info screen.
 echo '<script src="group-wallet.js"></script>' >> index.html
 echo '<script src="group-signers.js"></script>' >> index.html
-# Search start page and the Discover video grid in Reels (website and app). Keep last.
+# Search start page and the Discover video grid in Reels (website and app).
 echo '<script src="explore.js"></script>' >> index.html
+# Phone Back button and swipe go to the previous page (website and app). Keep last.
+echo '<script src="back-nav.js"></script>' >> index.html
