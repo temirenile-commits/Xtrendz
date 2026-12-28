@@ -61,3 +61,6 @@ document.addEventListener('touchend',()=>{
 });
 document.addEventListener('touchcancel',reset);
 })();
+
+/* the new message composer */
+document.head.appendChild(Object.assign(document.createElement('script'),{src:'/composer-bridge.js'}));

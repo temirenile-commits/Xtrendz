@@ -3,8 +3,7 @@
 (()=>{
 let frame=null,w=null,broken=false;
 const conv=()=>(window.xtChatConv&&xtChatConv())||null;
-const oldBox=()=>$('cIx');
-const say=t=>{const b=oldBox();if(!b)return;b.value=t;cSend()};
+const say=t=>{const b=$('cIx');if(!b)return;b.value=t;cSend()};
 const attach=(blob,name)=>attachMsgFile(new File([blob],name||'upload',{type:blob.type}));
 const openFeature=(label,note)=>{const b=document.querySelector('button[aria-label="'+label+'"]');if(!b)return toast('Still loading. Try again');toast(note);b.click()};
 function meme([top,face,bottom,color]){
@@ -69,8 +68,7 @@ setInterval(()=>{
   const open=!panel.hidden||!!doc.getElementById('studio');
   frame.style.height=open?'65vh':inner.offsetHeight+'px';
   /* editing a message or picking a reaction fills the old box: move that text across */
-  const from=oldBox(),to=doc.getElementById('text');
-  if(from&&from.value&&to){to.value=from.value;from.value='';to.dispatchEvent(new win_Event(w));to.focus()}
+  const from=$('cIx'),to=doc.getElementById('text');
+  if(from&&from.value&&to){to.value=from.value;from.value='';to.dispatchEvent(new w.Event('input',{bubbles:true}));to.focus()}
 },400);
-function win_Event(win){return win.Event.bind(null,'input',{bubbles:true})}
 })();
