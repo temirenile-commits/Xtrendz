@@ -86,7 +86,7 @@ document.addEventListener('click',async e=>{
 
 /* take over from the flat list: it stays in the page, hidden, so it is not redrawn over this one */
 function place(){
-  const flat=$('xnt');if(!flat||$('xnx')||!XDB.live())return;
+  const flat=$('xnt');if(!flat||flat.tagName==='INPUT'||$('xnx')||!XDB.live())return; /* My channel's headline box also uses this id */
   flat.hidden=true;
   const box=document.createElement('div');box.id='xnx';box.textContent='Loading...';flat.after(box);
   load().catch(e=>box.textContent=e.message||'Could not load notifications');
