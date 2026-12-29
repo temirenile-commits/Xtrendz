@@ -3,6 +3,7 @@
 set -e
 BUILD=$(git log -1 --format=%ct)
 sh test-mode.sh
+sh friends-build.sh
 rsync -a --prune-empty-dirs \
   --exclude='.git*' --exclude=node_modules --exclude=mobile --exclude=supabase --exclude=scripts --exclude=docs \
   --exclude=Xtrend.html --exclude=vercel.json --exclude=manus-routes.json \
