@@ -79,5 +79,5 @@ document.addEventListener('click',e=>{
 },true);
 })();
 
-/* load stories, their pictures and replies, the reels layout, feed ranking, Market promotions, Discover and B2 media */
-['stories.js','story-pictures.js','story-replies.js','reels-ui.js','feed-ranking.js','market-promos.js','reels-discover.js','b2-media.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
+/* load stories, their pictures and replies, the reels layout, feed ranking, Market promotions, Discover, B2 media and sticker collecting */
+['stories.js','story-pictures.js','story-replies.js','reels-ui.js','feed-ranking.js','market-promos.js','reels-discover.js','b2-media.js','sticker-collect.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
