@@ -15,21 +15,21 @@ function open(){
   const msg=o.querySelector('[data-msg]'),step=o.querySelector('[data-step]');
   const button=(label,fn)=>{const b=document.createElement('button');b.className='fol';b.style.margin='6px 6px 0 0';b.textContent=label;
     b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){toast(e.message)}b.disabled=false};step.appendChild(b)};
-  const field=(label,type)=>{const d=document.createElement('div');d.className='fld';d.innerHTML='<label></label><input inputmode="numeric" maxlength="6" autocomplete="off">';
-    d.firstChild.textContent=label;d.lastChild.type=type;step.appendChild(d);return d.lastChild};
+  const field=(label,type)=>{const d=document.createElement('div');d.className='fld';d.innerHTML='<label></label><input inputmode="numeric" autocomplete="off">';
+    d.firstChild.textContent=label;d.lastChild.type=type;d.lastChild.maxLength=type==='text'?8:6;step.appendChild(d);return d.lastChild};
   const close=()=>button('Cancel',()=>o.remove());
   let email;
   const send=async()=>{await post('/auth/v1/otp',{email,create_user:false});toast('Code sent')};
   function start(){
     email=myEmail();if(!email){msg.textContent='Your account has no email address.';return close()}
-    msg.textContent='We will send a 6-digit code to '+email+'.';
+    msg.textContent='We will send a code to '+email+'.';
     button('Send code',async()=>{await send();codeStep()});close();
   }
   function codeStep(){
-    step.innerHTML='';msg.textContent='Enter the 6-digit code sent to '+email+'.';
+    step.innerHTML='';msg.textContent='Enter the code sent to '+email+'.';
     const code=field('Email code','text');
     button('Verify code',async()=>{
-      if(!/^\d{6}$/.test(code.value.trim()))throw new Error('Enter the 6-digit code');
+      if(!/^\d{6,8}$/.test(code.value.trim()))throw new Error('Enter the code from the email');
       const s=await post('/auth/v1/verify',{type:'email',email,token:code.value.trim()});
       pinStep(s.access_token);
     });
