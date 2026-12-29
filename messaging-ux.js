@@ -32,8 +32,6 @@ function entries(){
   const host=CUR==='CreatePost'?$('cpb'):null;
   if(host&&!$('xtcreate')){const row=el('div');row.id='xtcreate';row.style.cssText='display:flex;gap:8px;margin-top:10px';
     [['\ud83d\udc41 View once','Send view once'],['\ud83c\udf81 XDrop','Send an XDrop']].forEach(([t,l])=>{const b=el('button','fol',t);b.type='button';b.style.flex='1';b.onclick=()=>fab(l);row.append(b)});host.after(row)}
-  const m=$('main');
-  if(CUR==='XtWallet'&&m&&!$('xtwxd')){const b=el('button','fol','\ud83c\udf81 Send an XDrop');b.id='xtwxd';b.style.cssText='display:block;margin:10px auto';b.onclick=()=>fab('Send an XDrop');m.append(b)}
 }
 
 /* ---- cards instead of raw links. The hidden link lets once.js and gift.js open them ---- */

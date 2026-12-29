@@ -1,15 +1,11 @@
-/* Earnings: 14-day settlements. Publishers see their lines; the super admin records revenue, reviews and pays. */
+/* Earnings page: 14-day settlements. Publishers see their lines; the super admin records revenue, reviews and pays. */
 (()=>{
 const rpc=(f,a)=>XDB.rest('rpc/'+f,'POST',a||{});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
 const ngn=k=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN'}).format((k||0)/100);
 const button=(box,label,run)=>{const b=el('button','fol',label);b.style.margin='6px 6px 0 0';b.onclick=async()=>{b.disabled=true;try{await run()}catch(e){toast(e.message||'Something went wrong')}b.disabled=false};box.append(b)};
 const ask=(q,d)=>{const v=prompt(q,d==null?'':d);if(v===null||!v.trim())throw new Error('Cancelled');return v.trim()};
-async function open(){
-  const over=el('div'),card=el('div','glass card');
-  over.style.cssText='position:fixed;inset:0;z-index:9980;background:#000c;display:flex;align-items:center;justify-content:center;padding:14px';
-  card.style.cssText='width:100%;max-width:460px;max-height:92vh;overflow:auto;background:#10131b;color:#fff';
-  over.append(card);document.body.append(over);card.textContent='Loading...';
+async function open(card,again){
   const draw=async()=>{
     const mine=await rpc('my_earnings'),st=await rpc('premium_status');
     const d=st.super?await rpc('earn_admin',{p_action:'list'}):null;
@@ -31,12 +27,11 @@ async function open(){
         card.append(box);
       });
     }
-    button(card,'Close',()=>over.remove());
   };
-  await draw().catch(e=>{card.textContent=e.message||'Could not load';button(card,'Close',()=>over.remove())});
+  await draw().catch(e=>{card.textContent=e.message||'Could not load';button(card,'Retry',again)});
 }
-const go=el('button','fol','Earnings');
-go.style.cssText='position:fixed;left:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:690;padding:10px 14px;display:none';
-go.onclick=open;document.body.append(go);
-setInterval(()=>{go.style.display=XDB.live()&&/^(Settings|MyProfile|XtWallet)$/.test(String(CUR))?'block':'none'},800);
+/* a normal page, opened from the wallet */
+S.Earnings=()=>{setTimeout(async function run(){const box=$('xtearn');if(!box)return;
+  if(!XDB.live()){box.textContent='Sign in to see your earnings.';return}
+  box.textContent='Loading...';await open(box,run)},30);return "<div id='xtearn' class='glass card'>Loading...</div>"};
 })();

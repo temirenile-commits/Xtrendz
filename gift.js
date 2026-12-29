@@ -78,11 +78,18 @@ async function share(code){
   if(navigator.share)return navigator.share({title:'XDrop',url:link(code)}).catch(()=>{});
   await navigator.clipboard.writeText(link(code));toast('XDrop link copied');
 }
+/* opened from a chat it is a sheet over that chat; everywhere else it is its own page */
 function create(){
   if(!XDB.live())return toast('Sign in to send an XDrop');
-  const conv=window.xtChatConv&&xtChatConv(),s=sheet(),key=crypto.randomUUID();
-  const form=el('div'),review=el('div');s.append(form,review);
-  button(form,'\u00d7 Close',()=>over.remove());
+  const conv=window.xtChatConv&&xtChatConv();
+  if(conv&&CUR==='PrivateChat')return build(sheet(),conv,()=>over.remove());
+  openS('SendXDrop');
+}
+S.SendXDrop=()=>{setTimeout(()=>{const box=$('xtdrop');if(!box)return;box.textContent='';
+  if(!XDB.live())box.textContent='Sign in to send an XDrop.';else build(box,null,null)},30);return "<div id='xtdrop' class='glass card'></div>"};
+function build(s,conv,close){
+  const key=crypto.randomUUID(),form=el('div'),review=el('div');s.append(form,review);
+  if(close)button(form,'\u00d7 Close',close);
   form.append(el('h3','','Create XDrop'),el('p','mu','Share money that others can claim, one claim per person.'),art());
   form.append(el('h4','','Distribution'));
   const people=field(form,'Number of recipients (1 to 500)','input',{type:'number',min:1,max:500,value:'1'});
@@ -106,16 +113,17 @@ function create(){
     button(review,'Create XDrop',async()=>{
       const r=done(await rpc('gift_create',{p_shares:n,p_per:per,p_hours:Number(hours.value),p_note:note.value.trim(),p_idempotency_key:key,p_pin:pin.value}));
       pin.value='';ready(r.code);
-    },'main');
+    },close?'main':'btn');
     button(review,'Back',()=>{review.textContent='';form.hidden=false});
-  },'main');
-  button(form,'Cancel',()=>over.remove());
+  },close?'main':'btn');
+  if(close)button(form,'Cancel',close);
+  else form.querySelectorAll('input,select').forEach(i=>i.style.cssText='display:block;width:100%;box-sizing:border-box;padding:11px;margin:6px 0 10px;border-radius:12px');
   function ready(code){
     const text='\ud83c\udf81 XDrop! Tap to open: '+link(code);
     s.textContent='';s.append(el('h3','','XDrop ready'),art(),el('p','',link(code)));
     if(conv)button(s,'Send in this chat',async()=>{await XDB.rest('messages','POST',{conversation_id:conv,sender_id:AUTH.uid(),kind:'text',body:text,client_message_id:crypto.randomUUID()},'return=minimal');over.remove();toast('XDrop sent')},'main');
-    button(s,'Post on feed',async()=>{await XDB.createPost(text,'public',{status:'published',anonymous_mode:'none',is_reel:false});over.remove();toast('XDrop posted');await XDB.loadFeed()});
-    button(s,'Share link',()=>share(code));button(s,'Close',()=>over.remove());
+    button(s,'Post on feed',async()=>{await XDB.createPost(text,'public',{status:'published',anonymous_mode:'none',is_reel:false});if(close)close();toast('XDrop posted');await XDB.loadFeed()});
+    button(s,'Share link',()=>share(code));if(close)button(s,'Close',close);
   }
 }
 
@@ -133,7 +141,7 @@ fab.style.cssText='position:fixed;right:10px;bottom:calc(150px + env(safe-area-i
 fab.onclick=create;document.body.append(fab);
 let linked=(location.hash.match(/#gift=([a-f0-9]{32})/)||[])[1];
 setInterval(()=>{
-  const show=XDB.live()&&(CUR==='HomeFeed'||CUR==='XtWallet');
+  const show=XDB.live()&&CUR==='HomeFeed';
   fab.style.display=show?'block':'none';
   document.body.classList.toggle('xt-form',CUR==='GroupInfo');
   if(linked&&XDB.live()){const c=linked;linked=null;open(c)}

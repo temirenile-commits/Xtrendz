@@ -21,7 +21,7 @@ const why=e=>/could not find the function/i.test(e.message)?'The wallet is not s
 const done=r=>{if(r&&r.ok===false)throw new Error(String(r.error).replace(/_/g,' '));return r};
 const btn=(l,f,off)=>{const b=document.createElement('button');b.className='fol';b.style.margin='4px';b.textContent=l;b.disabled=!!off;b.onclick=async()=>{b.disabled=true;try{await f()}catch(e){toast(why(e))}b.disabled=false};return b};
 const svg=d=>"<svg width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>"+d+"</svg>";
-const ICONS={add:svg("<circle cx='12' cy='12' r='9'/><path d='M12 8v8M8 12h8'/>"),send:svg("<path d='M21 3L3 10l7 3 3 7zM10 13l11-10'/>"),bank:svg("<path d='M3 9l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 21h18'/>")};
+const ICONS={add:svg("<circle cx='12' cy='12' r='9'/><path d='M12 8v8M8 12h8'/>"),send:svg("<path d='M21 3L3 10l7 3 3 7zM10 13l11-10'/>"),earn:svg("<path d='M4 20V11M10 20V5M16 20v-6M22 20H2'/>"),crown:svg("<path d='M3 8l4 4 5-7 5 7 4-4-2 11H5z'/>"),drop:svg("<path d='M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.5S10 2 12 7c2-5 5-4 5-2.5S15 7 12 7'/>"),bank:svg("<path d='M3 9l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 21h18'/>")};
 const tile=(icon,label,f,off)=>{const b=btn(label,f,off);b.className='xw-tile';b.style.margin='0';b.innerHTML=ICONS[icon]+'<span>'+label+'</span>';return b};
 const words=s=>{const t=String(s||'').replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1)};
 const txRow=t=>{const inward=t.direction==='in',group=/group|contribution|community/i.test(t.type);
@@ -49,6 +49,8 @@ async function show(box,c){
       panel.append(btn('Add bank account',async()=>{const all=(await api({action:'banks'})).banks;form(panel,[['n','10-digit account number'],['b','Bank name']],'Save account',async v=>{const hit=all.filter(x=>x.name.toLowerCase().includes(v.b.toLowerCase()));const x=hit.find(x=>x.name.toLowerCase()===v.b.toLowerCase())||(hit.length===1&&hit[0]);if(!v.b||!x)throw new Error('Type the full bank name');await api({action:'add_bank',accountNumber:v.n,bankCode:x.code,communityId:c});await ok('Bank account saved')})}));
     },!f.withdrawals));
   }
+  /* each of these opens its own page */
+  if(!c)tiles.append(tile('earn','Earnings',()=>openS('Earnings')),tile('crown','Premium',()=>openS('MyPremium')),tile('drop','XDrop',()=>openS('SendXDrop')));
   if(!tiles.children.length)tiles.remove();
   if(c&&s.can_approve){
     for(const w of await rpc('wallet_pending_approvals',{p_community:c})){

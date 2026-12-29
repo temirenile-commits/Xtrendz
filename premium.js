@@ -27,11 +27,16 @@ async function sync(){
   return before!==JSON.stringify([CFG.premium,ENT.premiumUntil]);
 }
 const mine=S.MyPremium;
-S.MyPremium=a=>mine(a).replace(/<span class='sc'[^>]*>Demo: expire my passes now<\/span>/,'')+holder(async(box,redraw)=>{
+/* plans sit right under the status card, above the feature list */
+S.MyPremium=a=>mine(a).replace(/<span class='sc'[^>]*>Demo: expire my passes now<\/span>/,'').replace("<div class='mh2'>",()=>plansPart()+"<div class='mh2'>");
+const plansPart=()=>holder(async(box,redraw)=>{
   await sync();
   const m=status.membership;
   if(m)card(box).append(el('p','',(m.tier==='business'?'Premium Business':'Premium')+' until '+new Date(m.expires_at).toLocaleDateString()));
   card(box).append(el('p','','Premium: no home or live ads, anonymous posts, going live, private groups, and view once and XDrop posts on the feed.'));
+  head(box,m?'Extend your pass':'Choose a pass');
+  if(!CFG.premium.length)card(box).append(el('p','','No plans are on sale yet.'));
+  CFG.premium.forEach(p=>{const c=card(box,p.name+' \u00b7 '+durT(p.days));c.append(el('br'));button(c,'Buy for '+ngn(p.kobo),()=>openS('StoreCheckout',0,'premium|'+p.id),'btn')});
   if(!status.super)return;
   head(box,'Super admin');
   const c=card(box);c.append(el('p','',status.enforce?'Premium rules are ON: free users are limited.':'Premium rules are OFF: everyone can still use these features.'));
