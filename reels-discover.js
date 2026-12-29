@@ -25,3 +25,6 @@ function update(){
 new MutationObserver(update).observe(document.body,{childList:true,subtree:true});
 update();
 })();
+
+/* load the shared media, links and files screens */
+document.head.appendChild(Object.assign(document.createElement('script'),{src:'chat-media.js'}));
