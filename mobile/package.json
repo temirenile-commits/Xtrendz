@@ -2,9 +2,10 @@
   "name": "xtrendz-android",
   "private": true,
   "scripts": {
-    "capacitor:sync:after": "cp google-services.json android/app/google-services.json"
+    "capacitor:sync:after": "cp google-services.json android/app/google-services.json && (grep -q READ_CONTACTS android/app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name=\"android.permission.READ_CONTACTS\" /><uses-permission android:name=\"android.permission.WRITE_CONTACTS\" /><application#' android/app/src/main/AndroidManifest.xml)"
   },
   "dependencies": {
+    "@capacitor-community/contacts": "^8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.0.0",

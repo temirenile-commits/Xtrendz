@@ -1,4 +1,4 @@
 #!/bin/sh
-# Friend linking scripts, for the website and the app. Run after test-mode.sh.
+# Friend linking and account verification, for the website and the app. Run after test-mode.sh.
 set -e
-echo '<script src="friend-pairing.js"></script><script src="friends-discover.js"></script>' >> index.html
+echo '<script src="friend-pairing.js"></script><script src="friends-discover.js"></script><script src="account.js"></script>' >> index.html
