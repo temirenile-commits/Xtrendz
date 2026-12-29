@@ -40,4 +40,6 @@ addEventListener('click',async e=>{
   try{await decide(+s.i,s.wr==='reverse')}catch(x){$('dialog').close();toast(x.message);render()}
   busy=false;
 });
+/* studio theme and performance view */
+document.body.appendChild(Object.assign(document.createElement('script'),{src:'/admin/studio.js'}));
 })();
