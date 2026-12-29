@@ -109,7 +109,9 @@ section small{display:block;font:10px/1.2 system-ui;color:var(--mute);white-spac
   <div id="bar">
     <div id="pill">
       <button class="ic" id="emo" aria-label="Emoji, stickers and memes"><svg viewBox="0 0 24 24"><path d="M8 3h8a5 5 0 0 1 5 5v5l-8 8H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM13 21v-4a4 4 0 0 1 4-4h4M8 14q2 2 5 1M8.5 9h.1M15 9h.1"/></svg></button>
+      <button class="ic" id="vdel" aria-label="Delete recording" hidden><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>
       <textarea id="text" rows="1" placeholder="Message" aria-label="Message"></textarea>
+      <button class="ic" id="vpause" aria-label="Pause recording" hidden></button>
       <button class="ic" id="clip" aria-label="Attach"><svg viewBox="0 0 24 24"><path d="M16 7v10a4 4 0 0 1-8 0V6a2.5 2.5 0 0 1 5 0v10a1 1 0 0 1-2 0V7"/></svg></button>
       <button class="ic" id="cam" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     </div>
@@ -330,7 +332,8 @@ let rec=null;
 function sync(){
   text.style.height='48px';text.style.height=Math.min(text.scrollHeight,120)+'px';
   const typing=text.value.trim()!=='';
-  $('#cam').hidden=typing;
+  $('#cam').hidden=typing||!!rec;$('#emo').hidden=$('#clip').hidden=!!rec;
+  $('#vdel').hidden=$('#vpause').hidden=!rec;
   main.innerHTML=typing||rec?SEND:MIC;
   main.setAttribute('aria-label',typing||rec?'Send':'Record voice note');
 }
@@ -438,12 +441,23 @@ function locationSend(label,liveMinutes){const go=(lat,lng)=>send({type:'locatio
   if(!navigator.geolocation)return MOCK?go(6.5244,3.3792):alertLine('Location is unavailable.');
   navigator.geolocation.getCurrentPosition(p=>go(p.coords.latitude,p.coords.longitude),()=>MOCK?go(6.5244,3.3792):alertLine('Location permission was denied.'),{timeout:8000})}
 function alertLine(t){chat.append(el('div','small',t));chat.lastChild.scrollIntoView()}
+/* voice note: record, pause and carry on later, delete, or send. Paused time is not counted. */
+const PAUSE='<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',RESUME='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#ef4444" stroke="none"/></svg>';
+const taken=r=>r.done+(r.paused?0:Date.now()-r.from);
+function showTime(){if(!rec)return;const n=Math.floor(taken(rec)/1000);text.placeholder=(rec.paused?'Paused ':'● Recording ')+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
+function endVoice(){const r=rec;rec=null;clearInterval(r.timer);text.placeholder='Message';text.readOnly=false;return r}
+$('#vdel').onclick=()=>{if(!rec)return;const r=endVoice();if(r.mr){r.mr.onstop=null;r.mr.stop();r.mr.stream.getTracks().forEach(t=>t.stop())}sync()};
+$('#vpause').onclick=()=>{const r=rec;if(!r)return;
+  if(r.paused){r.from=Date.now();r.paused=false;if(r.mr)r.mr.resume()}else{r.done=taken(r);r.paused=true;if(r.mr)r.mr.pause()}
+  const b=$('#vpause');b.innerHTML=r.paused?RESUME:PAUSE;b.setAttribute('aria-label',r.paused?'Continue recording':'Pause recording');showTime()};
+let asking=false;
 async function voice(){
-  if(rec){const r=rec;rec=null;clearInterval(r.timer);text.placeholder='Message';text.readOnly=false;const secs=Math.max(1,Math.round((Date.now()-r.start)/1000));
+  if(rec){const r=endVoice(),secs=Math.max(1,Math.round(taken(r)/1000));
     if(r.mr){r.mr.onstop=()=>{r.mr.stream.getTracks().forEach(t=>t.stop());send({type:'voice',secs,blob:new Blob(r.parts,{type:r.mr.mimeType})})};r.mr.stop()}else send({type:'voice',secs});return sync()}
-  close();let mr=null;const parts=[];
-  try{mr=new MediaRecorder(await navigator.mediaDevices.getUserMedia({audio:true}));mr.ondataavailable=e=>parts.push(e.data);mr.start()}catch(e){mr=null;if(!MOCK)return alertLine('Microphone is unavailable.')}
-  const start=Date.now();rec={start,mr,parts,timer:setInterval(()=>text.placeholder='● Recording '+Math.round((Date.now()-start)/1000)+'s',500)};text.placeholder='● Recording 0s';text.readOnly=true;sync()}
+  if(asking)return;asking=true;close();let mr=null;const parts=[];
+  try{mr=new MediaRecorder(await navigator.mediaDevices.getUserMedia({audio:true}));mr.ondataavailable=e=>parts.push(e.data);mr.start()}catch(e){mr=null;if(!MOCK)return alertLine('Microphone is unavailable.')}finally{asking=false}
+  rec={from:Date.now(),done:0,paused:false,mr,parts,timer:setInterval(showTime,250)};
+  const b=$('#vpause');b.innerHTML=PAUSE;b.setAttribute('aria-label','Pause recording');showTime();text.readOnly=true;sync()}
 main.onclick=()=>{if(!rec&&text.value.trim()){send({type:'text',text:text.value.trim()});text.value='';sync()}else voice()};
 boot();
 </script>

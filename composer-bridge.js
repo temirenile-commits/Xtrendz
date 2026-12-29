@@ -185,7 +185,9 @@ function ready(f){
 #panel .form label:not(.file){display:block;font-size:13px}
 #panel .form label:not(.file)>*{display:block;width:100%;box-sizing:border-box;margin-top:4px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:10px;font:inherit;resize:none}
 #panel .form select option{background:#1f262a}
-#panel .form ::placeholder{color:#d5dadd}`;
+#panel .form ::placeholder{color:#d5dadd}
+#bar.anon{flex-wrap:wrap}#bar.anon::before{content:'🕶 Anonymous mode is on · text only';flex:0 0 100%;box-sizing:border-box;text-align:center;font:600 13px system-ui;color:#fff;background:#6d28d9;border-radius:14px;padding:5px 8px}
+#bar.anon #pill{border:2px solid #8b5cf6}#bar.anon #main{background:#8b5cf6;color:#fff}`;
   doc.head.appendChild(css);
   const own=win.send;
   /* the composer's documented integration point: every outgoing item passes through send() */
@@ -193,6 +195,11 @@ function ready(f){
   w=win;
   const clip=doc.getElementById('clip'),openMenu=clip.onclick;
   clip.onclick=e=>{menu(win);openMenu.call(clip,e)};
+  /* a voice note carries your name, so it cannot even be started while anonymous */
+  doc.addEventListener('click',e=>{
+    const t=doc.getElementById('text');
+    if(anon()&&!t.readOnly&&!t.value.trim()&&e.target.closest('#main')){e.stopPropagation();toast('Anonymous is text only. Stop anonymous to record')}
+  },true);
   serverStickers(win).catch(e=>console.warn('stickers',e));
   const input=doc.getElementById('text');if(input)clearMentions=mentions(input,win);
 }
@@ -225,6 +232,9 @@ function mount(){
   }
   if(!w)return;
   const doc=frame.contentDocument,inner=doc.getElementById('bar'),panel=doc.getElementById('panel');
+  const hidden=anon(),text=doc.getElementById('text');
+  inner.classList.toggle('anon',hidden);
+  if(text&&!text.readOnly){const hint=hidden?'Anonymous…':'Message';if(text.placeholder!==hint)text.placeholder=hint}
   const open=!panel.hidden||!!doc.getElementById('studio');
   frame.style.height=open?'65vh':inner.offsetHeight+'px';
   /* editing a message or picking a reaction fills the hidden holder: move that text across */
