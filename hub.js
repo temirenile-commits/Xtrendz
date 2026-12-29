@@ -7,7 +7,7 @@ const note=t=>"<div class='glass card' style='text-align:center'>"+t+"</div>";
 const btn=(label,act,arg)=>"<button class='fol' style='margin:4px' data-hub='"+act+"' data-arg='"+(arg||'')+"'>"+label+"</button>";
 
 /* ---- profile menu ---- */
-const NAMES={posts:'My posts',reels:'My reels',drafts:'Drafts',saved:'Saved',reposts:'Reposts',history:'Watch history',creator:'Creator',seller:'Seller',admin:'Review applications'};
+const NAMES={posts:'My posts',reels:'My reels',drafts:'Drafts',saved:'Saved',reposts:'Reposts',history:'Watch history',creator:'Verification',seller:'Seller',admin:'Review applications'};
 const roles=async()=>(await get('user_roles?select=role&user_id=eq.'+me())).map(r=>r.role);
 const oldMe=V.me;
 V.me=()=>{
@@ -19,7 +19,7 @@ async function menu(){
   const e=$('xtmenu');if(!e||e.dataset.done)return;e.dataset.done=1;
   let mine=[];try{mine=await roles()}catch(x){console.warn(x)}
   e.innerHTML=['posts','reels','drafts','saved','reposts','history'].map(k=>btn(NAMES[k],'open',k)).join('')+'<hr style="opacity:.2">'+
-    btn(mine.includes('creator')?'Creator dashboard':'Become a creator','open','creator')+
+    btn(mine.includes('creator')?'Creator dashboard':'Verification','open','creator')+
     btn(mine.includes('seller')?'Seller dashboard':'Become a seller','open','seller')+
     (mine.includes('admin')?btn(NAMES.admin,'open','admin'):'');
 }
@@ -38,7 +38,8 @@ async function byIds(ids){
 const item=(r,draft)=>"<div class='glass card'><small style='color:var(--mut)'>"+(r.is_reel?'Reel':'Post')+', '+timeAgo(r.created_at)+"</small><p style='white-space:pre-wrap;overflow-wrap:anywhere'>"+esc(r.body||'(media only)')+"</p>"+(draft?btn('Publish','publish',r.id)+btn('Delete','drop',r.id):btn('Open',r.is_reel?'reel':'post',r.id))+"</div>";
 async function show(key){
   const box=$('xthub');if(!box)return;
-  if(key==='creator'||key==='seller')return role(box,key);
+  if(key==='creator')return verification(box);
+  if(key==='seller')return role(box,key);
   if(key==='admin')return admin(box);
   const u=me();let rows;
   if(key==='posts'||key==='reels'||key==='drafts')rows=await get('posts?select=id,body,is_reel,created_at&author_id=eq.'+u+'&order=created_at.desc&limit=100&status=eq.'+(key==='drafts'?'draft':'published')+(key==='drafts'?'':'&is_reel=eq.'+(key==='reels')));
@@ -52,6 +53,14 @@ async function show(key){
 }
 
 /* ---- creator and seller ---- */
+const verifier=async()=>{for(let i=0;i<50&&!window.xtVerify;i++)await new Promise(r=>setTimeout(r,100));if(!window.xtVerify)throw new Error('Verification is still loading. Try again');return window.xtVerify};
+/* the creator page is the verification page: dashboard for verified creators, then progress and applications */
+async function verification(box){
+  const v=await verifier(),verified=(await XDB.rest('rpc/creator_overview','POST',{})).can_sell||(await roles()).includes('creator');
+  box.textContent='';
+  if(verified){const d=document.createElement('div');box.append(d);await dashboard(d,'creator');d.insertAdjacentHTML('beforeend',"<button class='fol' style='margin:4px' data-hub='studio' data-arg=''>Creator studio</button>")}
+  const rest=document.createElement('div');box.append(rest);await v.page(rest);
+}
 async function role(box,kind){
   const u=me();
   if((await roles()).includes(kind))return dashboard(box,kind);
@@ -76,12 +85,14 @@ async function admin(box){
   const rows=await get('role_applications?select=id,user_id,kind,details&status=eq.pending&order=created_at.asc&limit=100');
   const who=rows.length?await get('profiles?select=id,username&id='+inn(rows.map(r=>r.user_id))):[];
   box.innerHTML=rows.length?rows.map(r=>"<div class='glass card'><b>@"+esc((who.find(p=>p.id===r.user_id)||{}).username||'unknown')+'</b> wants to be a '+r.kind+"<p style='white-space:pre-wrap;overflow-wrap:anywhere'>"+esc(r.details)+'</p>'+btn('Approve','yes',r.id)+btn('Reject','no',r.id)+'</div>').join(''):note('No applications waiting');
+  await (await verifier()).review(box);
 }
 
 /* ---- actions ---- */
 const reopen=k=>show(k);
 const ACT={
   open:k=>openS('MyActivity',0,k),
+  studio:()=>openS('CreatorStudio'),
   reel:id=>openPostReel(id),
   post:id=>openS('Comments',0,id),
   publish:async id=>{await XDB.rest('posts?id=eq.'+id,'PATCH',{status:'published'},'return=minimal');toast('Published');await XDB.loadFeed();await reopen('drafts')},

@@ -36,5 +36,5 @@ setInterval(()=>{
   };
   box.prepend(b);
 },1000);
-['premium.js','verification.js','creator.js','earnings.js','dashboard.js','studio.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
+['premium.js','verification.js','creator.js','earnings.js','dashboard.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
 })();
