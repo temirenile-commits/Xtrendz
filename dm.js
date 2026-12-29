@@ -43,15 +43,44 @@ function fitComposer(){
   if(!log)return;
   const space=height+8+'px';
   if(log.style.paddingBottom===space)return;
-  const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<80;
   log.style.setProperty('padding-bottom',space,'important');
-  if(atEnd)log.scrollTop=log.scrollHeight;
+  settle();
 }
 setInterval(fitComposer,150);
+
+/* the chat stays on the newest message unless you scroll up yourself; redraws never jump to the start */
+let stick=true,place=0,touched=0,chat='';
+function settle(){
+  const log=$('tlx');if(!log)return;
+  if(chat!==CN){chat=CN;stick=true}
+  if(Date.now()-touched<300)return;
+  const target=stick?log.scrollHeight-log.clientHeight:place;
+  if(Math.abs(log.scrollTop-target)>2)log.scrollTop=target;
+}
+['touchstart','touchmove','wheel','pointerdown'].forEach(type=>document.addEventListener(type,e=>{if(e.target.closest&&e.target.closest('#tlx'))touched=Date.now()},{capture:true,passive:true}));
+document.addEventListener('scroll',e=>{
+  const log=e.target;
+  if(log.id!=='tlx'||Date.now()-touched>1200)return;
+  touched=Date.now();place=log.scrollTop;stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+},true);
+new MutationObserver(settle).observe(document.getElementById('main'),{childList:true,subtree:true});
+/* pictures and videos get their size late */
+['load','loadedmetadata'].forEach(type=>document.addEventListener(type,e=>{if(e.target.closest&&e.target.closest('#tlx'))settle()},true));
+setInterval(settle,500);
+const send=window.cSend;
+window.cSend=(...a)=>{stick=true;touched=0;return send(...a)};
+/* after a file is sent the app opened an old placeholder screen: stay in the chat */
+const oldThread=window.thread;
+window.thread=(...a)=>{
+  if(CUR!=='PrivateChat'&&CUR!=='GroupChat')return oldThread(...a);
+  stick=true;touched=0;tl();
+};
+
 function sync(){
   const on=(CUR==='PrivateChat'||CUR==='GroupChat')&&!!document.querySelector('#main .chd');
   if(document.body.classList.contains('xt-dm')===on)return;
   document.body.classList.toggle('xt-dm',on);
+  if(!on){stick=true;chat=''}
   /* the chat height depends on where it starts, so measure it again */
   window.visualViewport&&visualViewport.dispatchEvent(new Event('resize'));
 }
