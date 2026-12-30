@@ -11,19 +11,21 @@ async function picks(){
   const box=$('fprand');if(!box)return;
   try{
     const rows=await rpc('friend_discover');
-    box.innerHTML=rows.map(p=>card('<b>'+esc(p.display_name||p.username)+"</b><small style='display:block;color:var(--mut)'>@"+esc(p.username)+"</small><button class='fol' style='margin:4px' data-fp='add' data-id='"+p.id+"'>Add friend</button>")).join('')||card('No new people right now.');
+    const pics=rows.length?await XDB.rest('profiles?select=id,avatar_url&id=in.('+rows.map(p=>p.id).join(',')+')').catch(()=>[]):[];
+    box.innerHTML=rows.map(p=>xtFriendRow({...p,avatar_url:(pics.find(x=>x.id===p.id)||{}).avatar_url})).join('')||card('No new people right now.');
   }catch(e){box.innerHTML=card('Could not load people. Try again later.')}
 }
 const base=S.XtSuggest;
 S.XtSuggest=a=>{
   const html=base(a);
   if(!XDB.live())return html;
+  const fresh=Date.now()-+get('xt-find-opened')<60000;
   setTimeout(()=>{picks();const i=$('fpphone'),p=get('xt-find-phone');if(i&&p)i.value=p},40);
-  return html+"<h3>Meet someone new</h3><div id='fprand'>"+card('Loading...')+'</div>';
+  return html+"<h3 class='xfh'>Meet someone new</h3><div id='fprand'>"+card('Loading...')+'</div>'+xtContactsBox(fresh);
 };
 
 /* 2. Ways in from the screens the app already has. */
-const open="<button class='btn' style='width:100%;margin-bottom:10px' onclick='openS(\"XtSuggest\")'>Find friends</button>";
+const open="<button class='xfb' style='width:100%;margin-bottom:10px' onclick='openS(\"XtSuggest\")'>Find friends</button>";
 const people=S.DiscoverPeople;
 S.DiscoverPeople=a=>XDB.live()?S.XtSuggest(a):people(a);
 ['FriendsList','FriendRequests'].forEach(k=>{const old=S[k];if(old)S[k]=a=>(XDB.live()?open:'')+old(a)});
@@ -46,6 +48,6 @@ const timer=setInterval(()=>{
   const at=+get('xt-find-new');
   if(!at||!XDB.live()||$('auth')&&$('auth').offsetParent!==null&&getComputedStyle($('auth')).visibility!=='hidden')return;
   set('xt-find-new',null);
-  if(Date.now()-at<864e5)openS('XtSuggest');
+  if(Date.now()-at<864e5){set('xt-find-opened',String(Date.now()));openS('XtSuggest')}
 },1500);
 })();
