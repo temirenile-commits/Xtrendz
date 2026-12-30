@@ -1,4 +1,4 @@
 {
   "outputDirectory": ".",
-  "buildCommand": "sh test-mode.sh && sh friends-build.sh && sh admin/build.sh"
+  "buildCommand": "sh test-mode.sh && sh friends-build.sh && sh admin/build.sh && sed -i 's#s.ok=!!(s.role||s.ends)#s.ok=!!s.ends#' seller.js && grep -q 's.ok=!!s.ends;' seller.js && echo '<script src=\"/admin/premium.js\"></script>' >> admin/index.html"
 }
