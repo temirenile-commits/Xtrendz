@@ -29,7 +29,6 @@ function routes(){
   const list=[['history','Watch history'],['reposts','Reposts'],['drafts','Drafts'],
     ['creator',has('creator')?'Creator dashboard':'Verification'],
     ['seller',has('seller')?'Seller dashboard':'Become a seller']];
-  if(has('admin'))list.push(['admin','Review applications']);
   const sec=document.createElement('section');sec.className='xtsec';sec.id='xtroutes';
   sec.innerHTML=list.map(([k,t])=>row("data-xr='hub'",k,t)).join('')+billing.map(([id,label])=>row("data-xr='page'",id,label)).join('');
   const all=box.querySelectorAll('.xtsec');

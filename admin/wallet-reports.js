@@ -41,48 +41,6 @@ addEventListener('click',async e=>{
   busy=false;
 });
 
-/* Payouts (Wallet) and verification targets (Users). Earnings calls are super admin only; the server enforces it. */
-D.wallet[3]+=',Payouts';D.users[3]+=',Verification targets';
-let config=[],rules=[];
-const bars=(title,rows,show)=>{const max=Math.max(1,...rows.map(r=>r[1]));return `<div class="box"><h3>${title}</h3>${rows.map(([k,v])=>`<div class="line"><span>${esc(k)}</span><b>${esc(show(v))}</b></div><div style="height:8px;border-radius:4px;background:#e11d2e;width:${Math.max(1,v/max*100)}%"></div>`).join('')||'<p class="mu">Nothing yet.</p>'}</div>`};
-const draw=render;
-render=function(){
-  draw();const tabs=$('main .tabs');if(!tabs||!xtMe()||!can(key))return;
-  const name=D[key][3].split(',')[tab],pay=key==='wallet'&&name==='Payouts';
-  if(!pay&&!(key==='users'&&name==='Verification targets'))return;
-  while(tabs.nextSibling)tabs.nextSibling.remove();
-  tabs.insertAdjacentHTML('afterend','<div id="px">Loading...</div>');
-  const box=$('#px');
-  (async()=>{try{
-    if(!pay){
-      rules=(await rpc('verification_progress')).rules;
-      box.innerHTML='<div class="box">'+rules.map((r,i)=>`<button class="line" data-px="rule" data-i="${i}"><b>${esc(r.badge)}</b><span>${r.threshold??'not set'}${r.auto?' (automatic)':' (admin check)'}</span></button>`).join('')+'</div>';
-      return;
-    }
-    const [d,live]=await Promise.all([rpc('earn_admin',{p_action:'list'}),rpc('earn_live')]);
-    config=d.config;const done=d.periods.filter(p=>p.pool_kobo!=null),label=p=>p.category+' '+p.starts;
-    box.innerHTML=bars('Estimated payouts, last 14 days',live.map(r=>[r.category,r.estimate]),naira)+
-      bars('Creator payouts by period',done.map(p=>[label(p),p.pool_kobo]),naira)+
-      bars('Platform revenue kept',done.map(p=>[label(p),Math.max(0,p.revenue_kobo-p.pool_kobo)]),naira)+
-      '<div class="box"><h3>Price per engagement unit</h3>'+config.map((c,i)=>`<button class="line" data-px="price" data-i="${i}"><b>${esc(c.category)}</b><span>${c.price_kobo>0?naira(c.price_kobo):c.publisher_percent+'% of revenue'}</span></button>`).join('')+'</div>';
-    setTimeout(()=>{if(box.isConnected&&!document.hidden)render()},30000);
-  }catch(e){box.innerHTML='<p role="alert">Could not load: '+esc(e.message)+'</p>'}})();
-};
-addEventListener('click',async e=>{
-  const b=e.target.closest('[data-px]');if(!b)return;
-  try{
-    if(b.dataset.px==='price'){
-      const c=config[+b.dataset.i],v=prompt('Price per unit in naira (0 uses the revenue percentage)',c.price_kobo/100);if(v===null||!v.trim())return;
-      const price=Math.round(Number(v)*100);if(!(price>=0))return toast('Enter a number');
-      await rpc('earn_admin',{p_action:'config',p:{category:c.category,price_kobo:price,percent:c.publisher_percent,min_unique:c.min_unique,viewer_cap:c.viewer_cap}});
-    }else{
-      const r=rules[+b.dataset.i],v=prompt('Engagement target for '+r.badge,r.threshold??'');if(v===null)return;
-      const n=v.trim()?Number(v):null;if(n!==null&&!(Number.isInteger(n)&&n>0))return toast('Enter a whole number');
-      await rpc('verification_set',{p_badge:r.badge,p_threshold:n,p_auto:confirm('Verify automatically when the target is reached?')});
-    }
-    render();
-  }catch(x){toast(x.message)}
-});
 /* studio theme and performance view */
 document.body.appendChild(Object.assign(document.createElement('script'),{src:'/admin/studio.js'}));
 })();

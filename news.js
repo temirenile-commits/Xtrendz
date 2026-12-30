@@ -1,4 +1,4 @@
-/* Xtrendz News: verified channels (text, video and live news), live-stream ads and the admin review screen.
+/* Xtrendz News: verified channels (text, video and live news), live-stream ads. Channels and movies are reviewed in /admin.
    The database enforces who may publish; this file only shows it. */
 (()=>{
 const CATS=[['world','World','worldnews'],['local','Local','localnews'],['politics','Politics','politicsnews'],['business','Business','businessnews'],['sport','Sport','sportnews'],['tech','Tech','technews'],['entertainment','Entertainment','entertainmentnews'],['health','Health','healthnews']];
@@ -11,7 +11,6 @@ const inl=ids=>'in.('+[...new Set(ids)].join(',')+')';
 const tick="<span class='vb' title='Verified channel'>"+ic('check',10)+"</span>";
 UI.news='<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4"/>';
 SEC.splice(SEC.findIndex(x=>x.id==='reels')+1,0,{id:'news',l:'News',i:'news',t:[['XtNews','News'],['XtNewsLive','Live news'],['XtNewsStudio','My channel']]});
-const admin=SEC.find(x=>x.id==='admin');if(admin)admin.t.push(['XtReview','News and movies']);
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 .xn-item{display:flex;gap:12px;cursor:pointer;align-items:center}.xn-item>div{min-width:0;flex:1}.xn-item b,.xn-item small{display:block;overflow-wrap:anywhere}.xn-item small{color:var(--mut)}
 .xn-th{flex:none;width:76px;height:76px;border-radius:14px;object-fit:cover;background:#8883;display:grid;place-items:center}
@@ -214,28 +213,12 @@ setInterval(()=>{
 },1000);
 new MutationObserver(badge).observe(document.body,{childList:true,subtree:true});
 
-/* ---- admin review ---- */
-async function review(box){
-  if(ROLE!=='admin'){box.innerHTML=card('Admins only.');return}
-  const [ch,mv]=await Promise.all([XDB.rest('news_channels?select=id,name,handle,about,status,owner_id&status=in.(pending,verified,suspended)&order=status.asc,created_at.asc&limit=100'),
-    XDB.rest('movies?select=id,title,synopsis,status&status=in.(pending,approved)&order=status.desc,created_at.asc&limit=100')]);
-  const owners=ch.length?await XDB.rest('profiles?select=id,username&id='+inl(ch.map(c=>c.owner_id))):[];
-  const b=(l,kind,id,s)=>"<button class='fol' style='margin:6px 6px 0 0' data-do='review' data-kind='"+kind+"' data-id='"+esc(id)+"' data-status='"+s+"'>"+l+"</button>";
-  box.innerHTML='<b>News channels</b>'+(ch.map(c=>card('<b>'+esc(c.name)+'</b> <small>@'+esc(c.handle)+' · owner @'+esc((owners.find(o=>o.id===c.owner_id)||{}).username||'?')+' · '+esc(c.status)+'</small><p>'+esc(c.about)+'</p>'+
-      (c.status==='verified'?b('Suspend','news_channel',c.id,'suspended'):b('Verify','news_channel',c.id,'verified')+(c.status==='pending'?b('Reject','news_channel',c.id,'rejected'):'')))).join('')||card('No channel applications.'))+
-    '<b>Movies</b>'+(mv.map(m=>card('<b>'+esc(m.title)+'</b> <small>'+esc(m.status)+'</small><p>'+esc(m.synopsis)+"</p><button class='fol' style='margin:6px 6px 0 0' data-do='watch' data-id='"+esc(m.id)+"'>Watch</button>"+
-      (m.status==='pending'?b('Approve','movie',m.id,'approved')+b('Reject','movie',m.id,'rejected'):b('Take down','movie',m.id,'removed')))).join('')||card('No movies to review.'));
-}
-S.XtReview=()=>{later('xnr',review);return "<div id='xnr'>"+card('Loading...')+"</div>"};
-
 const ACT={
   apply:async()=>{const name=val('xnn'),handle=val('xnh').toLowerCase().replace(/^@/,'');
     if(name.length<3||!/^[a-z0-9_]{3,30}$/.test(handle))throw new Error('Add a name and a handle of 3 to 30 letters, numbers or _');
     await XDB.rest('news_channels','POST',{owner_id:AUTH.uid(),name,handle,about:val('xna')},'return=minimal');toast('Application sent');openS('XtNewsStudio',1)},
   publish:el=>publish(el.dataset.channel),
-  golive:el=>{const headline=val('xnt'),category=val('xnc');if(headline.length<3)throw new Error('Write a headline first');openS('StartLive');pending={channel_id:el.dataset.channel,category,headline}},
-  review:async el=>{await rpc('review_'+el.dataset.kind,{p_id:el.dataset.id,p_status:el.dataset.status});toast('Saved');openS('XtReview',1)},
-  watch:el=>openS('WatchMovie',0,el.dataset.id)
+  golive:el=>{const headline=val('xnt'),category=val('xnc');if(headline.length<3)throw new Error('Write a headline first');openS('StartLive');pending={channel_id:el.dataset.channel,category,headline}}
 };
 document.addEventListener('click',async ev=>{
   const el=ev.target.closest&&ev.target.closest('[data-all],[data-news],[data-cat],[data-tag],[data-go],[data-do]');

@@ -22,11 +22,6 @@ function meter(box,p,badge,title){
     const bar=el('div','xvm-bar'),fill=el('i');fill.style.width=pct+'%';bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',Math.floor(pct));bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.append(fill);c.append(bar);
     c.append(el('small','',mine.toLocaleString()+' of '+r.threshold.toLocaleString()+' engagement score'),el('small','',pct>=100?'Target reached. '+(r.auto?'Your badge is checked automatically.':'The Xtrendz team will review it.'):(r.threshold-mine).toLocaleString()+' more to reach 100%.'));
   }else c.append(el('small','','Engagement score so far. The Xtrendz team reviews this badge.'));
-  if(p.super)button(c,'Change target',async()=>{
-    const v=prompt('Target for '+title,r.threshold||'');if(v===null)return;
-    const n=v.trim()?Number(v):null;if(n!==null&&!(Number.isInteger(n)&&n>0))return toast('Enter a whole number');
-    await rpc('verification_set',{p_badge:badge,p_threshold:n,p_auto:confirm('Verify automatically when the target is reached?')});toast('Saved');openS(CUR,1);
-  });
   return c;
 }
 
@@ -60,29 +55,11 @@ const media=async(headers,body)=>{
 };
 const duration=file=>new Promise((ok,no)=>{const a=new Audio(),u=URL.createObjectURL(file);a.onloadedmetadata=()=>{URL.revokeObjectURL(u);ok(Math.round(a.duration*1000))};a.onerror=()=>no(new Error('Could not read this audio'));a.src=u});
 
-function review(box,pending,redraw){
-  head(box,'Applications to review');
-  if(!pending.length)card(box).append(el('p','','None waiting.'));
-  pending.forEach(a=>{
-    const c=card(box,'@'+a.name+' \u00b7 '+KINDS[a.kind]);const t=el('p','',a.details);t.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';c.append(t,el('small','','Current engagement: '+a.score),el('br'));
-    const run=ok=>async()=>{const note=prompt(ok?'Note (optional)':'Why are you rejecting it?','');if(note===null)return;await rpc('application_review',{p_id:a.id,p_approve:ok,p_note:note});await redraw()};
-    button(c,'Approve',run(true));button(c,'Reject',run(false));
-  });
-}
-
-/* the creator page: the creator's own score, plus the admin's controls */
+/* the creator page: the creator's own score */
 async function page(box){
-  const [p,s]=await Promise.all([rpc('verification_progress'),rpc('studio_overview')]);
+  const p=await rpc('verification_progress');
   head(box,'Your creator score');
   meter(box,p,'creator','Content creator').append(el('small','','Likes, comments and real viewing time count. Your own activity does not.'));
-  if(p.super){
-    const mode=await rpc('admin_subscriber_mode',{p_mode:null});
-    head(box,'Subscriber content (admin)');
-    const c=card(box),pick=field(c,'','select');pick.setAttribute('aria-label','Who can sell subscriber content');
-    [['off','Off'],['verified','On: all verified creators'],['premium','On: verified creators with a premium plan']].forEach(([v,t])=>pick.add(new Option(t,v)));pick.value=mode;pick.style.color='#111';pick.style.background='#fff';
-    button(c,'Save',async()=>{await rpc('admin_subscriber_mode',{p_mode:pick.value});toast('Saved')},'btn');
-  }
-  if(s.super)review(box,s.pending,()=>openS(CUR,1));
 }
 
 /* musicians: score, application, studio and chart, all on the Music page */
@@ -149,11 +126,9 @@ setInterval(()=>{
   });
 })();
 
-/* used by the profile's creator page and by Review applications */
+/* used by the profile's creator page */
 window.xtVerify={
-  async page(box){const next=el('div');await page(next);box.append(...next.childNodes)},
-  async review(box){const s=await rpc('studio_overview');if(!s.super)return;const part=el('div');box.append(part);
-    const redraw=async()=>{const n=await rpc('studio_overview');part.textContent='';review(part,n.pending,redraw)};review(part,s.pending,redraw)}
+  async page(box){const next=el('div');await page(next);box.append(...next.childNodes)}
 };
 /* Account settings: the "Account verification" row opens the verification page */
 document.addEventListener('click',e=>{

@@ -78,10 +78,7 @@ S.CreatorStudio=()=>holder(async(box,redraw)=>{
       toast('Published');await redraw();
     },'btn');
   }else{const c=card(box);c.append(el('p','','Verified creators can sell content here.'));button(c,'Get verified',()=>openS('MyActivity',0,'creator'),'btn')}
-  if(d.super){
-    const c=card(box,'Super admin');c.append(el('p','',d.fee==null?'Set the commission to open creator sales.':'Platform commission: '+d.fee+'%'));
-    button(c,'Set commission',async()=>{const v=prompt('Commission percent (0 to 90)',d.fee==null?'':d.fee);if(v===null||!v.trim())return;await rpc('creator_save',{p_action:'fee',p:{percent:Number(v)}});await redraw()});
-  }
+
 });
 /* a link on a creator's profile to their exclusive content */
 let list=null,at=0;

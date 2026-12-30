@@ -40,25 +40,5 @@ function scan(){
 }
 setInterval(scan,1000);
 
-/* staff tools */
-let me=null,asked=false;
-function staffRow(){
-  const box=$('xtadmin');if(!box||$('xtbadge'))return;
-  if(!asked){asked=true;XDB.rest('rpc/my_admin','POST',{}).then(m=>me=m).catch(()=>{asked=false})}
-  if(!me||!(me.super||me.admin))return;
-  const row=(id,text,run)=>{const b=document.createElement('button');b.id=id;b.className='xtline';b.style.cssText='font:inherit;color:inherit;background:none;border:0';b.textContent=text+' \u203a';
-    b.onclick=async e=>{e.stopPropagation();try{if(await run()!==false){at=0;toast('Saved')}}catch(x){toast(x.message||'Could not save')}};box.prepend(b)};
-  row('xtbadge','Give or remove Premium',async()=>{
-    const name=prompt('Username');if(!name)return false;
-    const days=prompt('How many days of Premium? Enter 0 to remove it.','30');if(days===null||!days.trim())return false;
-    await XDB.rest('rpc/admin_set_premium','POST',{p_username:name,p_days:Number(days)});
-  });
-  if(me.super)row('xtbadge2','Give or remove a badge',async()=>{
-    const kind=(prompt('Badge: official, news, creator, podcast, music, movies, business, premium or group')||'').trim().toLowerCase();if(!kind)return false;
-    const name=prompt(kind==='group'?'Group name':'Username');if(!name)return false;
-    await XDB.rest('rpc/admin_set_badge','POST',{p_username:name,p_badge:kind,p_on:confirm('OK = give the badge. Cancel = remove it.')});
-  });
-}
-setInterval(staffRow,1000);
 document.head.appendChild(Object.assign(document.createElement('script'),{src:'profile-edit.js'}));
 })();

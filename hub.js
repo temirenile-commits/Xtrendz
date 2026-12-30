@@ -1,4 +1,4 @@
-/* Profile activity, drafts, creator and seller, admin review, badges, home view counts. Loaded after engage.js. */
+/* Profile activity, drafts, creator and seller, badges, home view counts. Loaded after engage.js. */
 (()=>{
 const me=()=>AUTH.uid(),say=e=>toast((e&&e.message)||'Something went wrong');
 const get=p=>XDB.rest(p);
@@ -7,7 +7,7 @@ const note=t=>"<div class='glass card' style='text-align:center'>"+t+"</div>";
 const btn=(label,act,arg)=>"<button class='fol' style='margin:4px' data-hub='"+act+"' data-arg='"+(arg||'')+"'>"+label+"</button>";
 
 /* ---- profile menu ---- */
-const NAMES={posts:'My posts',reels:'My reels',drafts:'Drafts',saved:'Saved',reposts:'Reposts',history:'Watch history',creator:'Verification',seller:'Seller',admin:'Review applications'};
+const NAMES={posts:'My posts',reels:'My reels',drafts:'Drafts',saved:'Saved',reposts:'Reposts',history:'Watch history',creator:'Verification',seller:'Seller'};
 const roles=async()=>(await get('user_roles?select=role&user_id=eq.'+me())).map(r=>r.role);
 const oldMe=V.me;
 V.me=()=>{
@@ -20,8 +20,7 @@ async function menu(){
   let mine=[];try{mine=await roles()}catch(x){console.warn(x)}
   e.innerHTML=['posts','reels','drafts','saved','reposts','history'].map(k=>btn(NAMES[k],'open',k)).join('')+'<hr style="opacity:.2">'+
     btn(mine.includes('creator')?'Creator dashboard':'Verification','open','creator')+
-    btn(mine.includes('seller')?'Seller dashboard':'Become a seller','open','seller')+
-    (mine.includes('admin')?btn(NAMES.admin,'open','admin'):'');
+    btn(mine.includes('seller')?'Seller dashboard':'Become a seller','open','seller');
 }
 /* the menu is also added if the profile tab was drawn before this file arrived */
 setInterval(()=>{const c=document.querySelector('.avinfo');if(c&&XDB.live()&&!$('xtmenu')){const d=document.createElement('div');d.className='glass card';d.id='xtmenu';d.style.textAlign='center';c.parentElement.after(d);menu()}},1000);
@@ -40,7 +39,6 @@ async function show(key){
   const box=$('xthub');if(!box)return;
   if(key==='creator')return verification(box);
   if(key==='seller')return role(box,key);
-  if(key==='admin')return admin(box);
   const u=me();let rows;
   if(key==='posts'||key==='reels'||key==='drafts')rows=await get('posts?select=id,body,is_reel,created_at&author_id=eq.'+u+'&order=created_at.desc&limit=100&status=eq.'+(key==='drafts'?'draft':'published')+(key==='drafts'?'':'&is_reel=eq.'+(key==='reels')));
   else{
@@ -81,13 +79,6 @@ async function dashboard(box,kind){
   box.innerHTML=note('<b>Verified creator \u2713</b>')+[['Posts and reels',ids.length],['Views',views],['Likes',likes],['Comments',comments],['Reposts',reposts],['Followers',fans]]
     .map(([k,v])=>"<div class='glass card' style='display:flex;justify-content:space-between'><span>"+k+'</span><b>'+fnum(v)+'</b></div>').join('');
 }
-async function admin(box){
-  const rows=await get('role_applications?select=id,user_id,kind,details&status=eq.pending&order=created_at.asc&limit=100');
-  const who=rows.length?await get('profiles?select=id,username&id='+inn(rows.map(r=>r.user_id))):[];
-  box.innerHTML=rows.length?rows.map(r=>"<div class='glass card'><b>@"+esc((who.find(p=>p.id===r.user_id)||{}).username||'unknown')+'</b> wants to be a '+r.kind+"<p style='white-space:pre-wrap;overflow-wrap:anywhere'>"+esc(r.details)+'</p>'+btn('Approve','yes',r.id)+btn('Reject','no',r.id)+'</div>').join(''):note('No applications waiting');
-  await (await verifier()).review(box);
-}
-
 /* ---- actions ---- */
 const reopen=k=>show(k);
 const ACT={
@@ -99,8 +90,6 @@ const ACT={
   drop:async id=>{if(!confirm('Delete this draft?'))return;await XDB.rest('posts?id=eq.'+id,'DELETE',undefined,'return=minimal');await reopen('drafts')},
   apply:async kind=>{const t=$('xtwhy').value.trim();if(t.length<10)return toast('Write at least 10 characters');
     await XDB.rest('role_applications','POST',{user_id:me(),kind,details:t},'return=minimal');toast('Application sent');await reopen(kind)},
-  yes:async id=>{await XDB.rest('rpc/review_application','POST',{p_id:id,p_approve:true});toast('Approved');await reopen('admin')},
-  no:async id=>{await XDB.rest('rpc/review_application','POST',{p_id:id,p_approve:false});toast('Rejected');await reopen('admin')},
   draft:async()=>{
     let saved=false;const real=XDB.rest,b=$('cpb');if(b&&b.disabled)return;
     XDB.rest=function(p,m,body,pref){if(m==='PATCH'&&p.startsWith('posts?id=')&&body&&body.status==='published'){body={status:'draft'};saved=true}return real.call(XDB,p,m,body,pref)};
