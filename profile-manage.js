@@ -33,3 +33,14 @@ let due=0;
 new MutationObserver(()=>{if(!due)due=setTimeout(()=>{due=0;hide()},200)}).observe(document.body,{childList:true,subtree:true});
 hide();
 })();
+
+/* Stop the endless reload on profiles opened by username: keep the result under the name that was asked for. */
+(()=>{
+const rest=XDB.rest;
+XDB.rest=async function(path,...a){
+  const rows=await rest.call(XDB,path,...a);
+  const m=/^profiles\?select=id,username,display_name,bio,avatar_url,verified_at&or=.*display_name\.eq\.(.*)\)&limit=1$/.exec(path);
+  if(m&&rows[0])PROFST[decodeURIComponent(m[1])]=rows[0];
+  return rows;
+};
+})();
