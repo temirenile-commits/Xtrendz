@@ -10,3 +10,18 @@ function move(){
 new MutationObserver(move).observe(document.body,{childList:true,subtree:true});
 move();
 })();
+
+/* Screen map is not offered in Settings or the menu */
+(()=>{
+const isMap=t=>/^screen ?map$/i.test(String(t).trim());
+try{SEC.forEach(s=>{s.t=s.t.filter(t=>!isMap(t[1])&&!isMap(t[0]))})}catch(e){console.warn(e)}
+function hide(){
+  document.querySelectorAll('[onclick],button,a,.row,span,b').forEach(e=>{
+    if(e.dataset.nomap||!isMap(e.textContent))return;
+    const row=e.closest('[onclick],button,a,.row')||e;
+    row.dataset.nomap=e.dataset.nomap=1;row.style.setProperty('display','none','important');
+  });
+}
+new MutationObserver(hide).observe(document.body,{childList:true,subtree:true});
+hide();
+})();
