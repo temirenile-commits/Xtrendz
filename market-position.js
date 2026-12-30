@@ -25,3 +25,6 @@ function hide(){
 new MutationObserver(hide).observe(document.body,{childList:true,subtree:true});
 hide();
 })();
+
+/* follow buttons and the Following feed */
+document.body.appendChild(Object.assign(document.createElement('script'),{src:'follow.js'}));
