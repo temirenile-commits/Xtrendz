@@ -23,7 +23,7 @@ function xtFitRows(){
       if(handle&&actions.some(x=>label(x)==='message'))break;
       handle=null;
     }
-    if(!row||!handle)return;
+    if(!row||!handle||row.id==='main'||row.contains(document.getElementById('main')))return; // only style a list row, never the whole page
     const column=handle.parentElement;
     if(column===row)return;
     add.dataset.fit=1;
