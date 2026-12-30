@@ -41,6 +41,6 @@ addEventListener('click',async e=>{
   busy=false;
 });
 
-/* studio theme and performance view */
-document.body.appendChild(Object.assign(document.createElement('script'),{src:'/admin/studio.js'}));
+/* studio theme and performance view, and the policies editor */
+for(const src of ['/admin/studio.js','/admin/policies.js'])document.body.appendChild(Object.assign(document.createElement('script'),{src}));
 })();
