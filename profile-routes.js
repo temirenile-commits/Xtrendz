@@ -8,6 +8,7 @@ document.head.appendChild(css);
 const account=[],billing=[];
 try{SEC.forEach(sec=>{sec.t=sec.t.filter(t=>{
   const name=t[0]+' '+t[1];
+  if(sec.adm)return true; /* staff screens live in /admin */
   if(/billing|payment|subscription|invoice/i.test(name)){billing.push(t);return false}
   if(/account|privacy|security|password|blocked/i.test(name)){account.push(t);return false}
   return true;
@@ -30,7 +31,7 @@ function routes(){
     ['creator',has('creator')?'Creator dashboard':'Verification'],
     ['seller',has('seller')?'Seller dashboard':'Become a seller']];
   const sec=document.createElement('section');sec.className='xtsec';sec.id='xtroutes';
-  sec.innerHTML=list.map(([k,t])=>row("data-xr='hub'",k,t)).join('')+billing.map(([id,label])=>row("data-xr='page'",id,label)).join('');
+  sec.innerHTML=list.map(([k,t])=>row("data-xr='hub'",k,t)).join('')+billing.concat([['XtAds','Advertise'],['XtPolicies','Policies']]).map(([id,label])=>row("data-xr='page'",id,label)).join('');
   const all=box.querySelectorAll('.xtsec');
   all[all.length-1].before(sec);
   if(!mine&&Date.now()-asked>10000){

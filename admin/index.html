@@ -58,7 +58,7 @@ comments:['Comments',1,'comments',r=>[act(r.status==='published'?'Remove':'Resto
 stories:['Stories',1,'stories',()=>[]],
 applications:['Applications',2,'applications',r=>r.status==='pending'?[plain('Approve','review_application',{p_id:r.id,p_approve:true}),plain('Reject','review_application',{p_id:r.id,p_approve:false})]:[]],
 communities:['Communities',2,'communities',r=>[act(r.status==='active'?'Archive':'Restore','admin_archive_community',{p_id:r.id,p_archive:r.status==='active'})]],
-channels:['News channels',2,'channels',r=>r.status==='pending'?['approved','rejected'].map(s=>plain(s,'review_news_channel',{p_id:r.id,p_status:s})):[]],
+channels:['News channels',2,'channels',r=>r.status==='pending'?['verified','rejected'].map(s=>plain(s,'review_news_channel',{p_id:r.id,p_status:s})):[]],
 news:['News',2,'news',()=>[]],
 movies:['Movies',2,'movies',r=>['approved','rejected','removed'].filter(s=>s!==r.status).map(s=>plain(s,'review_movie',{p_id:r.id,p_status:s}))],
 live:['Live',1,'live',r=>r.status==='active'?[act('End live','admin_end_live',{p_session:r.id})]:[]],

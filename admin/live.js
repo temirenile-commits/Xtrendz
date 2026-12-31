@@ -15,7 +15,7 @@ const has=r=>x=>String(x.roles||'').includes(r),is=(k,s)=>x=>x[k]===s;
 const SRC={
 dashboard:{Attention:L('applications',is('status','pending')),'Admin activity':L('audit')},
 users:{All:L('users'),Verification:L('applications'),Suspended:L('users',is('status','suspended')),Banned:L('users',is('status','blocked')),Creators:L('users',has('creator')),Sellers:L('users',has('seller')),Appeals:Tb('appeals')},
-moderation:{'All reports':L('reports'),Posts:L('reports',is('type','Post')),Reels:L('reports',is('type','Reel')),Users:Tb('content_reports'),Appeals:Tb('appeals')},
+moderation:{'All reports':L('reports'),Posts:L('reports',is('type','Post')),Reels:L('reports',is('type','Reel')),Accounts:{table:'content_reports',where:x=>x.target_type==='user'},Movies:{table:'content_reports',where:x=>x.target_type==='movie'},Marketplace:Tb('market_reports'),Podcasts:Tb('podcast_reports'),Appeals:Tb('appeals')},
 content:{Posts:L('posts'),Reels:L('reels'),Stories:L('stories'),Comments:L('comments'),Hashtags:L('hashtags')},
 communities:{All:L('communities'),Members:L('members')},
 wallet:{Overview:L('transactions'),'All wallets':L('wallets'),'User wallets':L('wallets',is('type','user')),'Group wallets':L('wallets',is('type','group')),Transactions:L('transactions'),Deposits:L('deposits'),Withdrawals:L('withdrawals'),Approvals:Tb('approval_requests'),'Bank accounts':L('banks'),Reconciliation:L('reconciliation'),Audit:L('wallet_audit'),Limits:L('wallet_settings')},

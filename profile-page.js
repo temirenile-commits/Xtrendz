@@ -90,6 +90,7 @@ function actions(v){
     else out+="<button data-pp='add' data-fit='1'>Add friend</button>";
   }
   out+=b(d.i_follow?'Following':'Follow','follow');
+  out+=b('Report','report');
   if(typeof CRE!=='undefined'&&(CRE[v.name]||CRE[d.name]))out+=`<button onclick='openS("GiftShop",0,${h(qid(d.name))})'>Send a gift</button>`;
   if(d.friend)out+=b('Friends ✓ · Remove','unfriend');
   return out;
@@ -176,6 +177,7 @@ const ACT={
   chat:v=>chatOpen(v.d.name),
   ask,
   requests:()=>openS('MessageRequests'),
+  report:v=>window.xtReport&&xtReport('user','@'+v.d.username),
   add:async v=>{try{await XDB.rest('friend_requests','POST',{sender_id:uid(),recipient_id:v.d.id},'return=minimal');toast('Friend request sent')}
     catch(e){throw new Error(/duplicate|23505/i.test(e.message)?'You have already sent this person a request':e.message)}await load(v.name)},
   fr_cancel:async v=>{await answer(v,'cancelled');await relationsChanged();await load(v.name)},

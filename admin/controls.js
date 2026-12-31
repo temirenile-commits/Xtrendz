@@ -27,8 +27,13 @@ const all={...D};for(const k in D)delete D[k];
 for(const [group,keys] of ORDER)for(const k of keys)if(all[k]){all[k][0]=group;D[k]=all[k];delete all[k]}
 Object.assign(D,all);
 /* applications are decided in Approvals */
-D.users[3]=D.users[3].split(',').filter(t=>t!=='Verification').join(',');
-const walletTabs=D.wallet[3];
+/* only tabs with something behind them are listed */
+const TABS={dashboard:'Attention,Admin activity',users:'All,Suspended,Banned,Appeals,Creators,Sellers',
+  moderation:'All reports,Posts,Reels,Accounts,Movies,Marketplace,Podcasts,Appeals',content:'Posts,Reels,Stories,Comments,Hashtags',communities:'All,Members',
+  music:'Overview,Artists,Tracks,Albums,Playlists,Licences,Royalties',movies:'All,Pending,Approved,Rejected',live:'Active,Ended,History',
+  news:'All,Channels,Publisher applications,Categories',discovery:'Hashtags',staff:'Staff','audit-logs':'All'};
+for(const k in TABS)D[k][3]=TABS[k];
+const walletTabs='Overview,All wallets,User wallets,Group wallets,Transactions,Deposits,Withdrawals,Approvals,Bank accounts,Reconciliation,Audit,Limits,Reported transfers';
 
 function tabsFor(level){
   const s=level===3;
@@ -50,7 +55,7 @@ const v=id=>document.getElementById(id).value.trim();
 const need=(ok,msg)=>{if(!ok)throw new Error(msg)};
 const amount=(id,label)=>{const n=Number(v(id));need(v(id)!==''&&n>=0,'Enter a number for '+label);return n};
 
-const FEATURES={no_ads:'No home or live ads',anonymous_posts:'Anonymous posts',go_live:'Going live',private_groups:'Private groups',view_once_xdrop:'View once and XDrop on the feed',subscriber_content:'Selling subscriber content (verified creators)'};
+const FEATURES={no_ads:'No home or live ads',anonymous_posts:'Anonymous posts',go_live:'Going live',private_groups:'Private groups',view_once_xdrop:'View once and XDrop on the feed',subscriber_content:'Selling subscriber content (verified creators)',advertise:'Advertising (adverts are reviewed and paid separately)'};
 const TIERS={user:'Normal users',business:'Verified businesses',creator:'Verified creators',news:'Verified news channels',music:'Verified musicians',podcast:'Verified podcasts',movies:'Verified movie publishers'};
 const BADGES=[['official','Xtrendz official'],['news','Verified news channel'],['creator','Verified creator'],['podcast','Verified podcast'],['music','Verified musician'],['movies','Verified movie publisher'],['business','Premium business'],['premium','Premium'],['group','Verified group']];
 const MODES=[['off','Off'],['verified','All verified creators'],['premium','Verified creators with a premium plan']];

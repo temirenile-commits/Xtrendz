@@ -7,7 +7,7 @@ const button=(box,label,run,cls='fol')=>{const b=el('button',cls,label);b.type='
 const card=(box,title)=>{const c=el('div','glass card');if(title)c.append(el('b','',title));box.append(c);return c};
 const field=(box,hint,type)=>{const i=el('input');i.type=type;i.placeholder=hint;i.setAttribute('aria-label',hint);i.style.cssText='display:block;width:100%;box-sizing:border-box;padding:11px;margin:6px 0;border-radius:12px';box.append(i);return i};
 const failed=r=>{if(r&&r.ok===false)throw new Error(String(r.error).replace(/_/g,' '))};
-const FEATURES={no_ads:'No home or live ads',anonymous_posts:'Anonymous posts',go_live:'Going live',private_groups:'Private groups',view_once_xdrop:'View once and XDrop on the feed'};
+const FEATURES={no_ads:'No home or live ads',anonymous_posts:'Anonymous posts',go_live:'Going live',private_groups:'Private groups',view_once_xdrop:'View once and XDrop on the feed',advertise:'Advertising'};
 const TIERS={user:'Premium',business:'Premium Business',creator:'Creator',news:'News channel',music:'Musician',podcast:'Podcast',movies:'Movie publisher',seller:'Seller'};
 let serial=0;
 const holder=draw=>{const id='xtpg'+(++serial);setTimeout(async function run(){const box=$(id);if(!box)return;

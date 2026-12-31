@@ -17,6 +17,7 @@ document.head.appendChild(css);
 
 /* real Market listings when there are any, otherwise one clearly labelled sample */
 function offer(){
+  const paid=window.xtSponsored&&xtSponsored();if(paid)return paid;
   const list=PRODS.filter(p=>p.st>0);
   if(!list.length)return {title:'Discover Xtrend Market',note:'Sample ad \u00b7 tap to shop',art:g(3),open:()=>openS('MarketHome')};
   const p=list[turn++%list.length];

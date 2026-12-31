@@ -24,5 +24,5 @@ setInterval(()=>{
     if(t&&NAMES.test(t.nodeValue.trim())){av.dataset.xt=1;av.textContent='';av.style.background='#fff url('+LOGO+') center/cover'}
   });
 },1000);
-['premium.js','verification.js','creator.js','earnings.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
+['premium.js','verification.js','creator.js','earnings.js','promote.js'].forEach(src=>document.head.appendChild(Object.assign(document.createElement('script'),{src})));
 })();
