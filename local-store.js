@@ -30,6 +30,8 @@ async function saveFiles(ids){
     const have=await done(store('files').get(a.id));if(have&&have.data)continue;
     const rec={id:a.id,message:a.message_id,path:a.storage_path,name:a.file_name,mime:a.mime_type};
     try{
+      /* the Storage page can pause downloads; the record is kept so it is fetched later */
+      if(window.xtAutoDownload&&!window.xtAutoDownload()){await done(store('files','readwrite').put(rec));continue}
       const url=await XDB.mediaUrl({bucket_id:'message-attachments',object_path:a.storage_path,visibility:'private'});
       const res=await fetch(url);if(!res.ok)throw new Error(res.status);
       Object.assign(rec,await seal(await res.arrayBuffer()));
