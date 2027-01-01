@@ -16,7 +16,8 @@ html.xa-contrast body{background:#000!important;color:#fff!important}
 html.xa-contrast :is(.glass,.card,.row,.set,.sc,input,textarea,select){background:#000!important;color:#fff!important;border:1.5px solid #fff!important;backdrop-filter:none!important;text-shadow:none!important}
 html.xa-contrast :is(.btn,.fol){background:#ffe600!important;color:#000!important;border:1.5px solid #ffe600!important}
 html.xa-contrast #main small{color:#fff!important;opacity:1!important}
-html.xa-motion *,html.xa-motion *::before,html.xa-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* near-instant rather than removed, so code waiting for an animation to end still hears it */
+html.xa-motion *,html.xa-motion *::before,html.xa-motion *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
 html.xa-touch #main :is(button,.sc,.btn,.fol,.set,.row,input,select){min-height:52px}
 html.xa-underline #main :is(a,.sc,[role=button]){text-decoration:underline!important;text-underline-offset:3px}
 :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #4da3ff;outline-offset:2px}
@@ -38,12 +39,16 @@ const OPTIONS=[
   ['touch','Bigger buttons','Larger areas to tap'],
   ['underline','Underline links','Shows clearly what can be tapped']];
 const SIZES=[['','Default'],['large','Large'],['xlarge','Extra large']];
+/* reduced motion waits until the start screen is done */
+let started=false;
 function apply(){
   const h=document.documentElement;
-  OPTIONS.forEach(([k])=>h.classList.toggle('xa-'+k,!!set[k]));
+  OPTIONS.forEach(([k])=>h.classList.toggle('xa-'+k,!!set[k]&&(k!=='motion'||started)));
   SIZES.forEach(([k])=>k&&h.classList.toggle('xa-'+k,set.size===k));
 }
-const save=()=>{apply();try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
+const save=()=>{started=true;apply();try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
+const start=()=>setTimeout(()=>{started=true;apply()},5000);
+if(document.readyState==='complete')start();else addEventListener('load',start);
 apply();
 
 function draw(){
