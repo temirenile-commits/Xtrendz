@@ -14,7 +14,7 @@ html.xa-bold body :is(b,strong,h1,h2,h3){font-weight:800!important}
 html.xa-contrast{--mut:currentColor}
 html.xa-contrast body{background:#000!important;color:#fff!important}
 html.xa-contrast :is(.glass,.card,.row,.set,.sc,input,textarea,select){background:#000!important;color:#fff!important;border:1.5px solid #fff!important;backdrop-filter:none!important;text-shadow:none!important}
-html.xa-contrast :is(.btn,.fol,.sc.on){background:#ffe600!important;color:#000!important;border:1.5px solid #ffe600!important}
+html.xa-contrast :is(.btn,.fol){background:#ffe600!important;color:#000!important;border:1.5px solid #ffe600!important}
 html.xa-contrast #main small{color:#fff!important;opacity:1!important}
 html.xa-motion *,html.xa-motion *::before,html.xa-motion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 html.xa-touch #main :is(button,.sc,.btn,.fol,.set,.row,input,select){min-height:52px}
@@ -30,9 +30,11 @@ html.xa-underline #main :is(a,.sc,[role=button]){text-decoration:underline!impor
 document.head.appendChild(css);
 
 const OPTIONS=[
+  ['reader','Screen reader support','Labels tappable items so a screen reader can announce them'],
+  ['motion','Reduced motion','Stops animations and moving transitions'],
+  ['contrast','High contrast','Black backgrounds, white text and strong borders'],
+  ['captions','Captions','Turns captions on for videos that have them'],
   ['bold','Bold text','Heavier letters that are easier to read'],
-  ['contrast','High contrast','Solid black backgrounds, white text and strong borders'],
-  ['motion','Reduce motion','Stops animations and moving transitions'],
   ['touch','Bigger buttons','Larger areas to tap'],
   ['underline','Underline links','Shows clearly what can be tapped']];
 const SIZES=[['','Default'],['large','Large'],['xlarge','Extra large']];
@@ -44,40 +46,51 @@ function apply(){
 const save=()=>{apply();try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
 apply();
 
-function screen(){
-  setTimeout(draw);
-  return "<div id='xtaccess'></div>";
-}
 function draw(){
   const box=document.getElementById('xtaccess');if(!box)return;
-  const readOk='speechSynthesis' in window;
   box.innerHTML="<div class='glass card'><b>Text size</b><div class='xa-sizes'>"+SIZES.map(([k,l])=>"<button type='button' data-size='"+k+"' aria-pressed='"+((set.size||'')===k)+"'>"+l+"</button>").join('')+"</div></div><div class='glass card'>"+
     OPTIONS.map(([k,l,note])=>"<button type='button' class='xa-row' role='switch' data-a11y='"+k+"' aria-checked='"+!!set[k]+"'><span><b>"+l+"</b><small>"+note+"</small></span><span class='xa-sw'></span></button>").join('')+"</div>"+
-    (readOk?"<div class='glass card'><b>Read aloud</b><small style='display:block;margin:4px 0 10px'>Hear what is on this screen or the one you were on.</small><button type='button' class='fol' data-read='screen' style='padding:12px 18px;margin-right:8px'>Read this screen</button><button type='button' class='fol' data-read='stop' style='padding:12px 18px'>Stop</button></div>":'')+
     "<button type='button' class='fol' data-a11y-reset style='width:100%;padding:13px'>Reset to default</button>";
 }
+/* take over the Accessibility page that is on screen, whichever part of the app drew it */
+function textEl(root,text){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=walk.nextNode();n;n=walk.nextNode())if(n.nodeValue.trim()===text)return n.parentElement;
+  return null;
+}
+function attach(){
+  const main=document.getElementById('main');
+  if(!main||document.getElementById('xtaccess'))return;
+  const first=textEl(main,'Screen reader support'),last=textEl(main,'Captions');
+  if(!first||!last)return;
+  let list=first.parentElement;
+  while(list&&!list.contains(last))list=list.parentElement;
+  if(!list)return;
+  const kids=[...list.children],from=kids.findIndex(k=>k.contains(first)),to=kids.findIndex(k=>k.contains(last));
+  if(from<0||to<from)return;
+  const box=document.createElement('div');box.id='xtaccess';
+  list.insertBefore(box,kids[from]);
+  kids.slice(from,to+1).forEach(k=>k.style.display='none');
+  draw();
+}
+/* the two options that need to touch page content */
+function content(){
+  if(set.captions)document.querySelectorAll('video').forEach(v=>[...v.textTracks].forEach(t=>{if(t.kind==='captions'||t.kind==='subtitles')t.mode='showing'}));
+  if(set.reader)document.querySelectorAll('[onclick]:not(button,a,input,select,textarea,[role])').forEach(e=>{
+    e.setAttribute('role','button');e.tabIndex=0;
+    if(!e.textContent.trim()&&!e.hasAttribute('aria-label'))e.setAttribute('aria-label',e.title||'Button');
+  });
+}
+document.addEventListener('keydown',e=>{
+  if(set.reader&&(e.key==='Enter'||e.key===' ')&&e.target.matches('[onclick][role=button]:not(button)')){e.preventDefault();e.target.click()}
+});
 document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('#xtaccess button');if(!t)return;
   e.stopPropagation();
-  if(t.dataset.read){
-    speechSynthesis.cancel();
-    if(t.dataset.read==='screen')speechSynthesis.speak(new SpeechSynthesisUtterance(document.getElementById('xtaccess').innerText.replace(/Read this screen|Stop/g,'')));
-    return;
-  }
   if(t.dataset.a11y){set[t.dataset.a11y]=!set[t.dataset.a11y];t.setAttribute('aria-checked',!!set[t.dataset.a11y])}
   else if('size' in t.dataset){set.size=t.dataset.size;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t))}
   else{set={};save();draw();return}
-  save();
+  save();content();
 },true);
-
-/* wire the existing Accessibility page; add a settings row only if there is none */
-if(typeof S!=='undefined'){
-  const found=Object.keys(S).filter(k=>/^accessib/i.test(k));
-  found.forEach(k=>S[k]=screen);
-  if(!found.length){
-    S.Accessibility=screen;
-    const home=typeof SEC!=='undefined'&&SEC.find(x=>/setting/i.test(x.id));
-    if(home)home.t.push(['Accessibility','Accessibility']);
-  }
-}
+setInterval(()=>{attach();content()},300);
 })();
