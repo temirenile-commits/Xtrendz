@@ -4,3 +4,5 @@ set -e
 echo '<script src="friend-pairing.js"></script><script src="friends-discover.js"></script><script src="account.js"></script>' >> index.html
 # For you feed mix, Not interested and private account switch.
 echo '<script src="fyp.js"></script>' >> index.html
+# Settings > Subscription Management.
+echo '<script src="subscriptions.js"></script>' >> index.html
