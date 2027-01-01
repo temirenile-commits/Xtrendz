@@ -76,5 +76,7 @@ echo '<script src="explore.js"></script>' >> index.html
 echo '<script src="auth-ui.js"></script><script src="auth-login.js"></script>' >> index.html
 # Poll and XDrop cards that match the message composer.
 echo '<script src="chat-cards.js"></script>' >> index.html
+# Settings > Legal pages.
+echo '<script src="legal.js"></script>' >> index.html
 # Phone Back button and swipe go to the previous page (website and app). Keep last.
 echo '<script src="back-nav.js"></script>' >> index.html
