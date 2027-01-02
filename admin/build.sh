@@ -10,7 +10,7 @@ sed -i "s/^let tok=sessionStorage\.xtadm||'',/delete sessionStorage.xtadm;let to
 sed -i 's/sessionStorage\.xtadm=tok;await start();/await start();/' admin/live.js
 # A page brought back by the browser's Back button must ask again too.
 sed -i "s/^tok?start()\.catch.*:render();\$/addEventListener('pageshow',e=>{if(e.persisted\&\&tok)out()});render();/" admin/live.js
-grep -q "let tok=''"," admin/live.js 2>/dev/null || grep -q "let tok=''" admin/live.js
+grep -q "let tok=''," admin/live.js
 grep -q "addEventListener('pageshow'" admin/live.js
 if grep -q "sessionStorage.xtadm=tok" admin/live.js; then exit 1; fi
 python3 -m zipfile -e "xtrend-admin (3).zip" /tmp/xa || unzip -o "xtrend-admin (3).zip" -d /tmp/xa
