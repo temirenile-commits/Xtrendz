@@ -31,6 +31,8 @@ echo '<script src="/admin/market.js"></script>' >> admin/index.html
 echo '<script src="/admin/wallet-reports.js"></script>' >> admin/index.html
 # Legal section: edit, publish and delete the legal documents.
 echo '<script src="/admin/legal.js"></script>' >> admin/index.html
+# AI News Approval Room: review stories written by free AI models before they reach News.
+echo '<script src="/admin/newsroom.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
 # Share posts and reels as picture cards.
 echo '<script src="share-card.js"></script>' >> index.html

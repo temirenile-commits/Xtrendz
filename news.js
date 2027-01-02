@@ -1,7 +1,7 @@
 /* Xtrendz News: verified channels (text, video and live news), live-stream ads. Channels and movies are reviewed in /admin.
    The database enforces who may publish; this file only shows it. */
 (()=>{
-const CATS=[['world','World','worldnews'],['local','Local','localnews'],['politics','Politics','politicsnews'],['business','Business','businessnews'],['sport','Sport','sportnews'],['tech','Tech','technews'],['entertainment','Entertainment','entertainmentnews'],['health','Health','healthnews']];
+const CATS=[['world','World','worldnews'],['local','Local','localnews'],['politics','Politics','politicsnews'],['business','Business','businessnews'],['sport','Sport','sportnews'],['tech','Tech','technews'],['entertainment','Entertainment','entertainmentnews'],['health','Health','healthnews'],['africa','Africa','africanews'],['science','Science','sciencenews'],['education','Education','educationnews']];
 const cat=s=>CATS.find(c=>c[0]===s)||CATS[0];
 const rpc=(f,a)=>XDB.rest('rpc/'+f,'POST',a||{});
 const why=window.xtWhy=e=>/could not find|does not exist|schema cache|bucket not found/i.test(e.message||'')?'This section is not switched on yet.':(e.message||'Something went wrong');
