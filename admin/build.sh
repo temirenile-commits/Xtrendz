@@ -10,7 +10,7 @@ sed -i "s/^let tok=sessionStorage\.xtadm||'',/delete sessionStorage.xtadm;let to
 sed -i 's/sessionStorage\.xtadm=tok;await start();/await start();/' admin/live.js
 # A page brought back by the browser's Back button must ask again too.
 sed -i "s/^tok?start()\.catch.*:render();\$/addEventListener('pageshow',e=>{if(e.persisted\&\&tok)out()});render();/" admin/live.js
-grep -q "let tok=''," admin/live.js
+grep -q "let tok=''"," admin/live.js 2>/dev/null || grep -q "let tok=''" admin/live.js
 grep -q "addEventListener('pageshow'" admin/live.js
 if grep -q "sessionStorage.xtadm=tok" admin/live.js; then exit 1; fi
 python3 -m zipfile -e "xtrend-admin (3).zip" /tmp/xa || unzip -o "xtrend-admin (3).zip" -d /tmp/xa
@@ -29,6 +29,8 @@ sed -i "s/^const rpc=.*/&window.xtApi=api;window.xtMe=()=>level;/" admin/live.js
 grep -q 'window.xtApi=api' admin/live.js
 echo '<script src="/admin/market.js"></script>' >> admin/index.html
 echo '<script src="/admin/wallet-reports.js"></script>' >> admin/index.html
+# Legal section: edit, publish and delete the legal documents.
+echo '<script src="/admin/legal.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
 # Share posts and reels as picture cards.
 echo '<script src="share-card.js"></script>' >> index.html

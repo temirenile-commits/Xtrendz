@@ -1,50 +1,66 @@
-/* Settings > Legal: Usage Policy, Consumer Terms, Privacy Policy, Licenses. Also used by the Terms and Privacy links on sign-up. */
+/* Settings > Legal. The documents are managed in /admin > Legal section. Also used by the Terms and Privacy links on sign-up. */
 (()=>{
-const UPDATED='1 January 2027',DEV='lonewolfdevman';
-const HELP='Questions go to Team Xtrendz through Settings, then Help and support.';
-const DOCS={
-UsagePolicy:['Usage Policy',[
- ['What this covers','These rules apply to everything you do on Xtrendz: posts, reels, stories, chats, groups, live streams, music, the marketplace and your profile.'],
- ['Do not post or share',['Sexual content involving anyone under 18, or anything that endangers a child.','Threats, harassment, bullying or hate against a person or group.','Private information or intimate pictures of someone without their permission.','Violent or terrorist content, or encouragement of self-harm.','Work you do not own or have permission to use.','Illegal goods or services.']],
- ['Do not',['Pretend to be another person, business or official.','Scam people, run fake giveaways or ask for someone\u2019s password or wallet PIN.','Use bots, fake accounts or fake engagement to gain reach, verification or money.','Spam, spread malware, or try to get into accounts or systems that are not yours.']],
- ['Anonymous posting','Anonymous messages still have to follow these rules. They can be reviewed when they are reported.'],
- ['What happens if you break the rules','Content can be removed, features limited, earnings held or the account suspended or closed. You can appeal in Settings, then Report or appeal.']]],
-ConsumerTerms:['Consumer Terms',[
- ['Agreement','By creating or using an Xtrendz account you accept these terms, the Usage Policy and the Privacy Policy.'],
- ['Your account','Give correct details, keep your password and wallet PIN secret, and tell us if someone else gets into your account. You are responsible for what is done with it.'],
- ['Age','You must be at least 13. If you are under 18, use Xtrendz with a parent or guardian\u2019s permission, especially for anything involving money.'],
- ['Your content','What you post stays yours. You give Xtrendz permission to store, copy, resize and show it so the app can work. You confirm you have the right to share it.'],
- ['Wallet and payments','Payments are made from your Xtrendz wallet with your PIN. Check the amount and the person before you confirm. Report a wrong transfer quickly; a report does not guarantee a reversal.'],
- ['Passes, creators and selling','Premium and seller passes last for the time shown and do not renew by themselves. Creator and marketplace sales may carry a platform commission. Sellers are responsible for what they sell.'],
- ['The service','Features can change, stop or be unavailable at times. We can limit or close accounts that break these terms. Nothing here removes rights the law gives you as a consumer.'],
- ['Changes','When these terms change, the date at the top changes too.']]],
-PrivacyPolicy:['Privacy Policy',[
- ['What we collect',['Account details: name, username, email and, if you add it, phone number.','What you create: posts, messages, media, profile, listings and reports.','How you use the app: likes, follows, viewing time, searches and device notification token.','Wallet records: balances and transactions.','If you choose to sync contacts: the numbers you share, kept only in scrambled form.']],
- ['Why we use it','To run your account, deliver messages and calls, choose what appears in your feed, suggest people you know, handle payments, keep people safe and fix problems.'],
- ['Who sees it','Other people see what your privacy settings allow. Messages are not end-to-end encrypted, so they can be accessed on our systems, for example to look into a report or a legal request.'],
- ['Services we rely on','Hosting and database (Supabase, Vercel), media storage (Backblaze), calls and live video (Agora), notifications (Google Firebase), music (Spotify) and adverts (Google). They handle data as needed to provide their part.'],
- ['We do not sell your data','We do not sell your personal information.'],
- ['Your choices',['Make your account private, block people and change notifications in Settings.','Remove synced contacts or your phone number in Find friends.','Camera, microphone and contacts are used only if you allow them on your device.','Ask Team Xtrendz for a copy of your data or to delete your account.']],
- ['Keeping data','We keep it while your account is open. Some records, such as payments and safety reports, may be kept longer where the law or fraud prevention requires it.']]],
-Licenses:['Licenses',[
- ['Xtrendz','Designed and developed by '+DEV+'. The Xtrendz name, logo and app design belong to their owner.'],
- ['Open-source software',['Capacitor (MIT)','Capacitor Community Contacts (MIT)','Capgo Capacitor Updater (MPL-2.0)','Mediabunny (MPL-2.0)','QR Code Generator by Kazuhiko Arase (MIT)']],
- ['Third-party services','Agora, Spotify, Google and Supabase are used under their own terms. Their names and marks belong to them.']]]
-};
-const P=t=>"<p style='margin:6px 0 0;line-height:1.55'>"+esc(t)+'</p>';
-const body=k=>DOCS[k][1].map(([h,b])=>"<div class='glass card'><b>"+esc(h)+'</b>'+(Array.isArray(b)?"<ul style='margin:6px 0 0;padding-left:18px;line-height:1.55'>"+b.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':P(b))+'</div>').join('');
-const page=k=>"<h3 style='text-align:center;margin-bottom:2px'>"+DOCS[k][0]+"</h3><small style='display:block;text-align:center;color:var(--mut);margin-bottom:10px'>Last updated "+UPDATED+'</small>'+body(k)+"<small style='display:block;color:var(--mut);margin:10px 4px'>"+HELP+'</small>';
-Object.keys(DOCS).forEach(k=>S[k]=()=>page(k));
+const HELP='Questions go to Team Xtrendz through Settings, then Help and support.',CACHE='xt-legal',BUILT=['UsagePolicy','ConsumerTerms','PrivacyPolicy','Licenses'];
+let docs=null,loading=null;
+try{docs=JSON.parse(localStorage.getItem(CACHE))}catch(e){}
+function load(){
+  return loading=loading||fetch(SB.url+'/rest/v1/policies?select=slug,title,body,updated_at&area=eq.Legal&status=eq.published&order=created_at,title',{headers:{apikey:SB.anonKey}})
+    .then(r=>{if(!r.ok)throw new Error('legal');return r.json()})
+    .then(rows=>{docs=rows.filter(d=>d.slug);try{localStorage.setItem(CACHE,JSON.stringify(docs))}catch(e){}register();return docs})
+    .finally(()=>setTimeout(()=>loading=null,30000));
+}
+/* "## heading" starts a card, "- " makes a bullet, anything else is a paragraph */
+function body(text){
+  return String(text).split(/^## /m).filter(s=>s.trim()).map((part,i)=>{
+    const lines=part.split('\n'),head=i>0||/^## /.test(text)?lines.shift():'';
+    let out='',list=false;
+    lines.filter(l=>l.trim()).forEach(l=>{const bullet=/^- /.test(l.trim());
+      if(bullet&&!list){out+="<ul style='margin:6px 0 0;padding-left:18px;line-height:1.55'>";list=true}
+      if(!bullet&&list){out+='</ul>';list=false}
+      out+=bullet?'<li>'+esc(l.trim().slice(2))+'</li>':"<p style='margin:6px 0 0;line-height:1.55'>"+esc(l)+'</p>'});
+    return "<div class='glass card'>"+(head?'<b>'+esc(head)+'</b>':'')+out+(list?'</ul>':'')+'</div>';
+  }).join('');
+}
+const find=k=>docs&&docs.find(d=>d.slug===k);
+function page(k){
+  const d=find(k);
+  if(!d)return "<div class='glass card'>This document is not available.</div>";
+  return "<h3 style='text-align:center;margin-bottom:2px'>"+esc(d.title)+"</h3><small style='display:block;text-align:center;color:var(--mut);margin-bottom:10px'>Last updated "+esc(new Date(d.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))+'</small>'+body(d.body)+"<small style='display:block;color:var(--mut);margin:10px 4px'>"+HELP+'</small>';
+}
+let n=0;
+function screen(k){
+  const id='xtlg'+(++n);
+  const show=()=>{const box=$(id);if(box)box.innerHTML=page(k)};
+  setTimeout(()=>load().then(show,()=>{if(find(k))show();else{const box=$(id);if(box)box.innerHTML="<div class='glass card'>Could not load. Check your connection and open it again.</div>"}}),30);
+  return "<div id='"+id+"'>"+(find(k)?page(k):"<div class='glass card'>Loading...</div>")+'</div>';
+}
+function register(){(docs||[]).map(d=>d.slug).concat(BUILT).forEach(k=>S[k]=()=>screen(k))}
+register();load().catch(()=>{});
+/* the Legal menu: hide deleted documents and list new ones */
+function menu(){
+  if(!docs)return;
+  const row=k=>[...document.querySelectorAll('[onclick]')].find(e=>!e.dataset.extra&&e.getAttribute('onclick').includes(k));
+  let last=null;
+  BUILT.forEach(k=>{const e=row(k);if(!e)return;const hide=find(k)?'':'none';if(e.style.display!==hide)e.style.display=hide;last=e});
+  if(!last||last.parentElement.dataset.legal)return;
+  last.parentElement.dataset.legal=1;
+  docs.filter(d=>!BUILT.includes(d.slug)).reverse().forEach(d=>{
+    const e=last.cloneNode(true);e.dataset.extra=1;e.style.display='';e.setAttribute('onclick',"openS('"+d.slug.replace(/[^\w-]/g,'')+"')");
+    const walk=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let t;while((t=walk.nextNode()))if(t.textContent.trim()){t.textContent=d.title;break}
+    last.after(e);
+  });
+}
+new MutationObserver(menu).observe(document.body,{childList:true,subtree:true});
 /* the sign-up screen's Terms and Privacy links showed placeholder text */
-const LINKS={terms:'ConsumerTerms',privacy:'PrivacyPolicy'};
-const auth0=window.auth;
+const LINKS={terms:'ConsumerTerms',privacy:'PrivacyPolicy'},auth0=window.auth;
 window.auth=function(s){
   const out=auth0.apply(this,arguments),k=LINKS[s],root=$('auth');
   if(k&&root){
     const h=[...root.querySelectorAll('h1,h2,h3')].find(h=>/Terms|Privacy/.test(h.textContent)),p=h&&h.nextElementSibling;
     if(p&&p.tagName==='P'){
-      const d=document.createElement('div');d.style.cssText='max-height:55vh;overflow:auto;text-align:left;font-size:13px';
-      d.innerHTML=body(k)+(k==='ConsumerTerms'?body('UsagePolicy'):'');h.textContent=DOCS[k][0];p.replaceWith(d);
+      const box=document.createElement('div');box.style.cssText='max-height:55vh;overflow:auto;text-align:left;font-size:13px';box.textContent='Loading...';p.replaceWith(box);
+      const fill=()=>{const a=find(k),b=k==='ConsumerTerms'&&find('UsagePolicy');if(a)h.textContent=a.title;box.innerHTML=(a?body(a.body):'This document is not available.')+(b?body(b.body):'')};
+      load().then(fill,fill);
     }
   }
   return out;
