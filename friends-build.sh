@@ -8,3 +8,5 @@ echo '<script src="fyp.js"></script>' >> index.html
 echo '<script src="subscriptions.js"></script><script src="transactions.js"></script><script src="help-support.js"></script><script src="report-appeal.js"></script>' >> index.html
 # News source links: outlined and opening outside the app.
 echo '<script src="news-links.js"></script>' >> index.html
+# AI Guardian account notices and appeals.
+echo '<script src="guardian.js"></script>' >> index.html
