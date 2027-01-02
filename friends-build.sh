@@ -6,3 +6,5 @@ echo '<script src="friend-pairing.js"></script><script src="friends-discover.js"
 echo '<script src="fyp.js"></script>' >> index.html
 # Settings > Subscription Management, Transactions, Help and support, and Report or appeal.
 echo '<script src="subscriptions.js"></script><script src="transactions.js"></script><script src="help-support.js"></script><script src="report-appeal.js"></script>' >> index.html
+# News source links: outlined and opening outside the app.
+echo '<script src="news-links.js"></script>' >> index.html
