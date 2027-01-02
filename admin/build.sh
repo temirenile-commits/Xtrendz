@@ -29,6 +29,8 @@ sed -i "s/^const rpc=.*/&window.xtApi=api;window.xtMe=()=>level;/" admin/live.js
 grep -q 'window.xtApi=api' admin/live.js
 echo '<script src="/admin/market.js"></script>' >> admin/index.html
 echo '<script src="/admin/wallet-reports.js"></script>' >> admin/index.html
+# Legal section: edit, publish and delete the legal documents.
+echo '<script src="/admin/legal.js"></script>' >> admin/index.html
 rm "xtrend-admin (3).zip"
 # Share posts and reels as picture cards.
 echo '<script src="share-card.js"></script>' >> index.html
